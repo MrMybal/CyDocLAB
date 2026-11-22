@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 1,
+  "name": "CyDocLab",
+  "version": "0.1.0",
+  "defaultLocale": "en",
+  "locales": [
+    {
+      "code": "en",
+      "label": "English"
+    },
+    {
+      "code": "fr",
+      "label": "Français"
+    }
+  ],
+  "aliases": {},
+  "pages": [
+    {
+      "id": "analysis",
+      "title": "Structure, text and scan analysis",
+      "description": "Find PDF structure, Office references and differences in scans.",
+      "section": "Analyze",
+      "order": 2,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"pdf\">PDF structure<a class=\"heading-anchor\" href=\"#/en/analysis/pdf\" aria-label=\"Link to PDF structure\">#</a></h2><p>The structure analysis inventories revisions, cross-reference entries, page font resources, signature dictionaries and static actions. Start with <strong>Revisions</strong> to see which objects appeared, moved or disappeared. <strong>Objects</strong> exposes the latest cross-reference view. The object inspector can show an earlier revision when its boundary is recoverable. <strong>Indicators</strong> lists evidence such as JavaScript, launch actions and external targets.</p>\n<p>An object marked as replaced can have the same content at a different offset. The report&#39;s completeness flags describe which portions were examined.</p>\n<h2 id=\"office\">Office<a class=\"heading-anchor\" href=\"#/en/analysis/office\" aria-label=\"Link to Office\">#</a></h2><p>The Office module reads supported Open XML and compound-file structures. It inventories VBA projects, Excel 4.0 macro artifacts, embedded objects and external references. Review the relationship type, location and signals alongside each target. The targets are inert text and the inspection is static.</p>\n<h2 id=\"scans\">OCR and visual analysis<a class=\"heading-anchor\" href=\"#/en/analysis/scans\" aria-label=\"Link to OCR and visual analysis\">#</a></h2><p>OCR compares original PDF text with the OCR of the isolated scan and the rendered page. Check the scan coverage and confidence before interpreting a proposed addition or replacement. Visual analysis locates similar ink regions and local discontinuities in noise or the block grid. Use the available raster preview to locate selected evidence. Similar shape or pixel statistics are forensic leads that need context.</p>\n",
+      "text": "PDF structure # The structure analysis inventories revisions, cross-reference entries, page font resources, signature dictionaries and static actions. Start with Revisions to see which objects appeared, moved or disappeared. Objects exposes the latest cross-reference view. The object inspector can show an earlier revision when its boundary is recoverable. Indicators lists evidence such as JavaScript, launch actions and external targets. An object marked as replaced can have the same content at a different offset. The report's completeness flags describe which portions were examined. Office # The Office module reads supported Open XML and compound-file structures. It inventories VBA projects, Excel 4.0 macro artifacts, embedded objects and external references. Review the relationship type, location and signals alongside each target. The targets are inert text and the inspection is static. OCR and visual analysis # OCR compares original PDF text with the OCR of the isolated scan and the rendered page. Check the scan coverage and confidence before interpreting a proposed addition or replacement. Visual analysis locates similar ink regions and local discontinuities in noise or the block grid. Use the available raster preview to locate selected evidence. Similar shape or pixel statistics are forensic leads that need context.",
+      "headings": [
+        {
+          "id": "pdf",
+          "text": "PDF structure",
+          "level": 2
+        },
+        {
+          "id": "office",
+          "text": "Office",
+          "level": 2
+        },
+        {
+          "id": "scans",
+          "text": "OCR and visual analysis",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "desktop",
+      "title": "Desktop application",
+      "description": "Run a local analysis or export its JSON summary.",
+      "section": "Start",
+      "order": 1,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"run\">Analyze a file<a class=\"heading-anchor\" href=\"#/en/desktop/run\" aria-label=\"Link to Analyze a file\">#</a></h2><ol>\n<li>Open <code>CyDocLab.exe</code> in the Windows build. Keep its <code>app/</code> and private Python runtime beside it.</li>\n<li>In <strong>Workspace</strong>, choose a file or drop it into the window.</li>\n<li>Select an analysis mode. The build configuration determines which modes are available.</li>\n<li>For OCR or PDF visual analysis, choose the one-based page number. OCR also needs a local directory of Tesseract language data and installed languages such as <code>eng</code> or <code>fra+eng</code>.</li>\n<li>Run the analysis. Inspect the detailed report and use <strong>Copy summary JSON</strong> for a portable summary.</li>\n</ol>\n<p>CyToolsCore automatically imports a private copy of the input into the job. The desktop session stores the summary under <code>data/jobs</code>. A cancellation requested during a native call is applied at the job boundary.</p>\n<h2 id=\"options\">Options and troubleshooting<a class=\"heading-anchor\" href=\"#/en/desktop/options\" aria-label=\"Link to Options and troubleshooting\">#</a></h2><p><strong>Options</strong> controls language, theme and text size. English is the default and French is available immediately. Use <strong>Application log</strong> to inspect local errors. The build must include the relevant module and its dependencies. The original document remains available at its original location.</p>\n<p>The command-line entry point is <code>app/tool.py</code> under the same private runtime. For an analysis run via the CLI, use the CyToolsCore <code>--export-dir</code> option to retain the job bundle outside its temporary session.</p>\n",
+      "text": "Analyze a file # Open CyDocLab.exe in the Windows build. Keep its app/ and private Python runtime beside it. In Workspace , choose a file or drop it into the window. Select an analysis mode. The build configuration determines which modes are available. For OCR or PDF visual analysis, choose the one-based page number. OCR also needs a local directory of Tesseract language data and installed languages such as eng or fra+eng . Run the analysis. Inspect the detailed report and use Copy summary JSON for a portable summary. CyToolsCore automatically imports a private copy of the input into the job. The desktop session stores the summary under data/jobs . A cancellation requested during a native call is applied at the job boundary. Options and troubleshooting # Options controls language, theme and text size. English is the default and French is available immediately. Use Application log to inspect local errors. The build must include the relevant module and its dependencies. The original document remains available at its original location. The command-line entry point is app/tool.py under the same private runtime. For an analysis run via the CLI, use the CyToolsCore --export-dir option to retain the job bundle outside its temporary session.",
+      "headings": [
+        {
+          "id": "run",
+          "text": "Analyze a file",
+          "level": 2
+        },
+        {
+          "id": "options",
+          "text": "Options and troubleshooting",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "integration",
+      "title": "C++ integration",
+      "description": "Link the core or add reusable CyUI widgets.",
+      "section": "Integrate",
+      "order": 4,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"core\">Link the C++20 core<a class=\"heading-anchor\" href=\"#/en/integration/core\" aria-label=\"Link to Link the C++20 core\">#</a></h2><div class=\"code-block\"><div class=\"code-toolbar\"><span>cmake</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-cmake\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token keyword\">find_package</span><span class=\"token punctuation\">(</span>CyDocLab <span class=\"token number\">0.1</span> CONFIG REQUIRED<span class=\"token punctuation\">)</span></span><span class=\"code-line\" id=\"L2\" data-line=\"2\"><span class=\"token keyword\">target_link_libraries</span><span class=\"token punctuation\">(</span>my_app <span class=\"token namespace\">PRIVATE</span> <span class=\"token inserted class-name\">CyDocLab::cydoclab</span><span class=\"token punctuation\">)</span></span></code></pre></div><div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copy</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"code-2-L1\" data-line=\"1\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cydoclab/pdf.hpp></span></span></span><span class=\"code-line\" id=\"code-2-L2\" data-line=\"2\"> </span><span class=\"code-line\" id=\"code-2-L3\" data-line=\"3\"><span class=\"token keyword\">const</span> <span class=\"token keyword\">auto</span> document <span class=\"token operator\">=</span> cydoclab<span class=\"token double-colon punctuation\">::</span><span class=\"token class-name\">Document</span><span class=\"token double-colon punctuation\">::</span><span class=\"token function\">open</span><span class=\"token punctuation\">(</span><span class=\"token string\">\"invoice.pdf\"</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"code-2-L4\" data-line=\"4\"><span class=\"token keyword\">const</span> <span class=\"token keyword\">auto</span> report <span class=\"token operator\">=</span> cydoclab<span class=\"token double-colon punctuation\">::</span><span class=\"token function\">inspect_pdf</span><span class=\"token punctuation\">(</span>document<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span></code></pre></div><p>The core requires qpdf 12 or later. Optional modules add PDFium, OCR, visual analysis, Office inspection, signatures and eIDAS support. Use the corresponding installed CMake components when your application depends on them.</p>\n<h2 id=\"ui\">Draw a report with CyUI<a class=\"heading-anchor\" href=\"#/en/integration/ui\" aria-label=\"Link to Draw a report with CyUI\">#</a></h2><p>Add the CyUI checkout and the <code>ui/</code> subdirectory to the host project, then link <code>CyDocLab::ui</code>. Give CyUI the host&#39;s ImGui target when one already exists. Call <code>cydoclab::ui::register_translations()</code> at startup, select the locale in CyUI and draw the panel inside the host&#39;s frame.</p>\n<p>The host owns file loading, worker threads, trust decisions and preview textures. The panels consume existing reports and return an object selection to the host when needed.</p>\n",
+      "text": "Link the C++20 core # cmake Copy find_package ( CyDocLab 0.1 CONFIG REQUIRED ) target_link_libraries ( my_app PRIVATE CyDocLab::cydoclab ) cpp Copy # include <cydoclab/pdf.hpp> const auto document = cydoclab :: Document :: open ( \"invoice.pdf\" ) ; const auto report = cydoclab :: inspect_pdf ( document ) ; The core requires qpdf 12 or later. Optional modules add PDFium, OCR, visual analysis, Office inspection, signatures and eIDAS support. Use the corresponding installed CMake components when your application depends on them. Draw a report with CyUI # Add the CyUI checkout and the ui/ subdirectory to the host project, then link CyDocLab::ui . Give CyUI the host's ImGui target when one already exists. Call cydoclab::ui::register_translations() at startup, select the locale in CyUI and draw the panel inside the host's frame. The host owns file loading, worker threads, trust decisions and preview textures. The panels consume existing reports and return an object selection to the host when needed. find_package(CyDocLab 0.1 CONFIG REQUIRED) target_link_libraries(my_app PRIVATE CyDocLab::cydoclab) #include <cydoclab/pdf.hpp> const auto document = cydoclab::Document::open(\"invoice.pdf\"); const auto report = cydoclab::inspect_pdf(document);",
+      "headings": [
+        {
+          "id": "core",
+          "text": "Link the C++20 core",
+          "level": 2
+        },
+        {
+          "id": "ui",
+          "text": "Draw a report with CyUI",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "code-2-L1",
+        "code-2-L2",
+        "code-2-L3",
+        "code-2-L4"
+      ],
+      "languages": [
+        "cmake",
+        "cpp"
+      ],
+      "code": "find_package(CyDocLab 0.1 CONFIG REQUIRED)\ntarget_link_libraries(my_app PRIVATE CyDocLab::cydoclab)\n#include <cydoclab/pdf.hpp>\n\nconst auto document = cydoclab::Document::open(\"invoice.pdf\");\nconst auto report = cydoclab::inspect_pdf(document);",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "overview",
+      "title": "CyDocLab manual",
+      "description": "Inspect PDF, Office and scanned documents.",
+      "section": "Start",
+      "order": 0,
+      "revision": "1",
+      "locale": "en",
+      "html": "<p>CyDocLab is a C++20 document forensics toolkit for technical investigations and document review. It inventories document structures, exposes visual and text discrepancies, and reports evidence used to validate signatures.</p>\n<h2 id=\"entry-points\">Pick an entry point<a class=\"heading-anchor\" href=\"#/en/overview/entry-points\" aria-label=\"Link to Pick an entry point\">#</a></h2><table>\n<thead>\n<tr>\n<th>Entry point</th>\n<th>Use</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>C++20 core</td>\n<td>Analyze original bytes and consume typed reports in your own application.</td>\n</tr>\n<tr>\n<td>CyUI panels</td>\n<td>Display existing reports in your Dear ImGui context.</td>\n</tr>\n<tr>\n<td>Desktop application</td>\n<td>Open a document, run a CyToolsCore job and inspect the results.</td>\n</tr>\n</tbody></table>\n<p>Read the <a href=\"#/en/desktop\">desktop guide</a>, <a href=\"#/en/analysis\">analysis guide</a> or <a href=\"#/en/integration\">C++ integration guide</a>. See also <a href=\"#/en/trust\">signatures and historical trust</a>.</p>\n<h2 id=\"interpretation\">Interpret findings in context<a class=\"heading-anchor\" href=\"#/en/overview/interpretation\" aria-label=\"Link to Interpret findings in context\">#</a></h2><p>The core opens documents read-only and computes a SHA-256 digest for the analyzed bytes. An annotation, incremental update, hidden OCR layer or repeated scan region can have a legitimate explanation. Review the reported location and coverage with the original document. An incomplete search or an indeterminate validation leaves the corresponding question open.</p>\n",
+      "text": "CyDocLab is a C++20 document forensics toolkit for technical investigations and document review. It inventories document structures, exposes visual and text discrepancies, and reports evidence used to validate signatures. Pick an entry point # Entry point Use C++20 core Analyze original bytes and consume typed reports in your own application. CyUI panels Display existing reports in your Dear ImGui context. Desktop application Open a document, run a CyToolsCore job and inspect the results. Read the desktop guide , analysis guide or C++ integration guide . See also signatures and historical trust . Interpret findings in context # The core opens documents read-only and computes a SHA-256 digest for the analyzed bytes. An annotation, incremental update, hidden OCR layer or repeated scan region can have a legitimate explanation. Review the reported location and coverage with the original document. An incomplete search or an indeterminate validation leaves the corresponding question open.",
+      "headings": [
+        {
+          "id": "entry-points",
+          "text": "Pick an entry point",
+          "level": 2
+        },
+        {
+          "id": "interpretation",
+          "text": "Interpret findings in context",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/en/desktop",
+        "#/en/analysis",
+        "#/en/integration",
+        "#/en/trust"
+      ],
+      "kind": "guide"
+    },
+    {
+      "id": "trust",
+      "title": "PDF signatures and historical trust",
+      "description": "Distinguish signature integrity, trust, permitted changes and revocation.",
+      "section": "Analyze",
+      "order": 3,
+      "revision": "1",
+      "locale": "en",
+      "html": "<h2 id=\"signatures\">PDF signatures<a class=\"heading-anchor\" href=\"#/en/trust/signatures\" aria-label=\"Link to PDF signatures\">#</a></h2><p>Read cryptographic integrity, certificate trust, signed coverage and post-signing changes separately. A signature can cover a previous revision. DocMDP and FieldMDP help classify changes after the signature and changes to locked fields. The signatures module evaluates RFC 3161 timestamps and PAdES-LT/LTA evidence from the DSS, including embedded CRLs and OCSP responses when applicable.</p>\n<p>Provide independent trust anchors when needed. Missing trust or revocation evidence can leave part of the report indeterminate.</p>\n<h2 id=\"archives\">ASiC-E and eIDAS<a class=\"heading-anchor\" href=\"#/en/trust/archives\" aria-label=\"Link to ASiC-E and eIDAS\">#</a></h2><p>The archived-list validator authenticates the original national TSL XML against historical LOTLs and verifies the archive timestamps in sequence. Use a historical LOTL signer fingerprint obtained independently. Timestamp trust requires independently configured anchors or authenticated national lists through the library API.</p>\n<p>For archive revocation, the library can use a historical provider and a local cache, and can optionally query enabled certificate endpoints. Each proof is authenticated again and evaluated at the timestamp&#39;s generation time. Current endpoints may return evidence that does not cover an older timestamp. The report shows provenance and revocation coverage separately.</p>\n",
+      "text": "PDF signatures # Read cryptographic integrity, certificate trust, signed coverage and post-signing changes separately. A signature can cover a previous revision. DocMDP and FieldMDP help classify changes after the signature and changes to locked fields. The signatures module evaluates RFC 3161 timestamps and PAdES-LT/LTA evidence from the DSS, including embedded CRLs and OCSP responses when applicable. Provide independent trust anchors when needed. Missing trust or revocation evidence can leave part of the report indeterminate. ASiC-E and eIDAS # The archived-list validator authenticates the original national TSL XML against historical LOTLs and verifies the archive timestamps in sequence. Use a historical LOTL signer fingerprint obtained independently. Timestamp trust requires independently configured anchors or authenticated national lists through the library API. For archive revocation, the library can use a historical provider and a local cache, and can optionally query enabled certificate endpoints. Each proof is authenticated again and evaluated at the timestamp's generation time. Current endpoints may return evidence that does not cover an older timestamp. The report shows provenance and revocation coverage separately.",
+      "headings": [
+        {
+          "id": "signatures",
+          "text": "PDF signatures",
+          "level": 2
+        },
+        {
+          "id": "archives",
+          "text": "ASiC-E and eIDAS",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide"
+    },
+    {
+      "id": "analysis",
+      "title": "Analyse de la structure, du texte et des scans",
+      "description": "Examiner les PDF, les références Office et les écarts dans les scans.",
+      "section": "Analyser",
+      "order": 2,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"pdf\">Structure PDF<a class=\"heading-anchor\" href=\"#/fr/analysis/pdf\" aria-label=\"Lien vers Structure PDF\">#</a></h2><p>L’analyse de structure inventorie les révisions, les entrées de références croisées, les polices par page, les dictionnaires de signature et les actions statiques. Ouvrez <strong>Révisions</strong> pour voir les objets apparus, déplacés ou disparus. <strong>Objets</strong> présente la vue courante des références croisées. L’inspecteur d’objets peut afficher une révision antérieure lorsque sa limite peut être retrouvée. <strong>Indicateurs</strong> recense notamment le JavaScript, les actions de lancement et les cibles externes.</p>\n<p>Un objet signalé comme remplacé peut avoir le même contenu à une position différente. Les indicateurs de complétude précisent les parties examinées.</p>\n<h2 id=\"office\">Office<a class=\"heading-anchor\" href=\"#/fr/analysis/office\" aria-label=\"Lien vers Office\">#</a></h2><p>Le module Office lit les structures Open XML et les conteneurs OLE pris en charge. Il inventorie les projets VBA, les traces de macros Excel 4.0, les objets incorporés et les références externes. Examinez le type de relation, l’emplacement et les signaux associés à chaque cible. Les cibles restent du texte inerte et l’inspection est statique.</p>\n<h2 id=\"scans\">OCR et analyse visuelle<a class=\"heading-anchor\" href=\"#/fr/analysis/scans\" aria-label=\"Lien vers OCR et analyse visuelle\">#</a></h2><p>L’OCR compare le texte du PDF à l’OCR du scan isolé et de la page rendue. Vérifiez la couverture du scan et la confiance avant d’interpréter un ajout ou un remplacement signalé. L’analyse visuelle localise des régions d’encre similaires et des ruptures locales du bruit ou de la grille de blocs. Lorsqu’il est disponible, l’aperçu du raster situe le constat sélectionné. Une similarité de forme ou de statistiques de pixels constitue une piste à examiner dans son contexte.</p>\n",
+      "text": "Structure PDF # L’analyse de structure inventorie les révisions, les entrées de références croisées, les polices par page, les dictionnaires de signature et les actions statiques. Ouvrez Révisions pour voir les objets apparus, déplacés ou disparus. Objets présente la vue courante des références croisées. L’inspecteur d’objets peut afficher une révision antérieure lorsque sa limite peut être retrouvée. Indicateurs recense notamment le JavaScript, les actions de lancement et les cibles externes. Un objet signalé comme remplacé peut avoir le même contenu à une position différente. Les indicateurs de complétude précisent les parties examinées. Office # Le module Office lit les structures Open XML et les conteneurs OLE pris en charge. Il inventorie les projets VBA, les traces de macros Excel 4.0, les objets incorporés et les références externes. Examinez le type de relation, l’emplacement et les signaux associés à chaque cible. Les cibles restent du texte inerte et l’inspection est statique. OCR et analyse visuelle # L’OCR compare le texte du PDF à l’OCR du scan isolé et de la page rendue. Vérifiez la couverture du scan et la confiance avant d’interpréter un ajout ou un remplacement signalé. L’analyse visuelle localise des régions d’encre similaires et des ruptures locales du bruit ou de la grille de blocs. Lorsqu’il est disponible, l’aperçu du raster situe le constat sélectionné. Une similarité de forme ou de statistiques de pixels constitue une piste à examiner dans son contexte.",
+      "headings": [
+        {
+          "id": "pdf",
+          "text": "Structure PDF",
+          "level": 2
+        },
+        {
+          "id": "office",
+          "text": "Office",
+          "level": 2
+        },
+        {
+          "id": "scans",
+          "text": "OCR et analyse visuelle",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "45796649f895"
+    },
+    {
+      "id": "desktop",
+      "title": "Application de bureau",
+      "description": "Lancer une analyse locale ou exporter son résumé JSON.",
+      "section": "Découvrir",
+      "order": 1,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"run\">Analyser un fichier<a class=\"heading-anchor\" href=\"#/fr/desktop/run\" aria-label=\"Lien vers Analyser un fichier\">#</a></h2><ol>\n<li>Ouvrez <code>CyDocLab.exe</code> dans le build Windows. Conservez le dossier <code>app/</code> et le runtime Python privé à côté.</li>\n<li>Dans <strong>Espace de travail</strong>, choisissez un fichier ou déposez-le dans la fenêtre.</li>\n<li>Sélectionnez un mode d’analyse. Les modes disponibles dépendent de la configuration du build.</li>\n<li>Pour l’OCR ou l’analyse visuelle d’un PDF, choisissez la page en commençant à 1. L’OCR demande aussi un répertoire local de données Tesseract et des langues installées, par exemple <code>eng</code> ou <code>fra+eng</code>.</li>\n<li>Lancez l’analyse. Consultez le rapport détaillé et utilisez <strong>Copier le résumé JSON</strong> pour obtenir un résumé portable.</li>\n</ol>\n<p>CyToolsCore importe automatiquement une copie privée du fichier dans le job. La session de bureau stocke le résumé sous <code>data/jobs</code>. Une annulation demandée pendant un appel natif prend effet à la fin de l’appel.</p>\n<h2 id=\"options\">Options et diagnostic<a class=\"heading-anchor\" href=\"#/fr/desktop/options\" aria-label=\"Lien vers Options et diagnostic\">#</a></h2><p><strong>Options</strong> permet de choisir la langue, le thème et la taille du texte. L’anglais est la langue initiale et le français est disponible immédiatement. Ouvrez le <strong>Journal de l’application</strong> pour consulter les erreurs locales. Le build doit inclure le module correspondant et ses dépendances. Le document original reste à son emplacement d’origine.</p>\n<p>Le point d’entrée en ligne de commande est <code>app/tool.py</code> dans le même runtime privé. Pour une analyse lancée en CLI, utilisez l’option CyToolsCore <code>--export-dir</code> afin de conserver l’export du job hors de sa session temporaire.</p>\n",
+      "text": "Analyser un fichier # Ouvrez CyDocLab.exe dans le build Windows. Conservez le dossier app/ et le runtime Python privé à côté. Dans Espace de travail , choisissez un fichier ou déposez-le dans la fenêtre. Sélectionnez un mode d’analyse. Les modes disponibles dépendent de la configuration du build. Pour l’OCR ou l’analyse visuelle d’un PDF, choisissez la page en commençant à 1. L’OCR demande aussi un répertoire local de données Tesseract et des langues installées, par exemple eng ou fra+eng . Lancez l’analyse. Consultez le rapport détaillé et utilisez Copier le résumé JSON pour obtenir un résumé portable. CyToolsCore importe automatiquement une copie privée du fichier dans le job. La session de bureau stocke le résumé sous data/jobs . Une annulation demandée pendant un appel natif prend effet à la fin de l’appel. Options et diagnostic # Options permet de choisir la langue, le thème et la taille du texte. L’anglais est la langue initiale et le français est disponible immédiatement. Ouvrez le Journal de l’application pour consulter les erreurs locales. Le build doit inclure le module correspondant et ses dépendances. Le document original reste à son emplacement d’origine. Le point d’entrée en ligne de commande est app/tool.py dans le même runtime privé. Pour une analyse lancée en CLI, utilisez l’option CyToolsCore --export-dir afin de conserver l’export du job hors de sa session temporaire.",
+      "headings": [
+        {
+          "id": "run",
+          "text": "Analyser un fichier",
+          "level": 2
+        },
+        {
+          "id": "options",
+          "text": "Options et diagnostic",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "f509dc9cc573"
+    },
+    {
+      "id": "integration",
+      "title": "Intégration C++",
+      "description": "Lier le cœur ou intégrer les panneaux CyUI.",
+      "section": "Intégrer",
+      "order": 4,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"core\">Lier le cœur C++20<a class=\"heading-anchor\" href=\"#/fr/integration/core\" aria-label=\"Lien vers Lier le cœur C++20\">#</a></h2><div class=\"code-block\"><div class=\"code-toolbar\"><span>cmake</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-cmake\"><span class=\"code-line\" id=\"L1\" data-line=\"1\"><span class=\"token keyword\">find_package</span><span class=\"token punctuation\">(</span>CyDocLab <span class=\"token number\">0.1</span> CONFIG REQUIRED<span class=\"token punctuation\">)</span></span><span class=\"code-line\" id=\"L2\" data-line=\"2\"><span class=\"token keyword\">target_link_libraries</span><span class=\"token punctuation\">(</span>my_app <span class=\"token namespace\">PRIVATE</span> <span class=\"token inserted class-name\">CyDocLab::cydoclab</span><span class=\"token punctuation\">)</span></span></code></pre></div><div class=\"code-block\"><div class=\"code-toolbar\"><span>cpp</span><button type=\"button\" data-copy-code>Copier</button></div><pre><code class=\"language-cpp\"><span class=\"code-line\" id=\"code-2-L1\" data-line=\"1\"><span class=\"token macro property\"><span class=\"token directive-hash\">#</span><span class=\"token directive keyword\">include</span> <span class=\"token string\">&lt;cydoclab/pdf.hpp></span></span></span><span class=\"code-line\" id=\"code-2-L2\" data-line=\"2\"> </span><span class=\"code-line\" id=\"code-2-L3\" data-line=\"3\"><span class=\"token keyword\">const</span> <span class=\"token keyword\">auto</span> document <span class=\"token operator\">=</span> cydoclab<span class=\"token double-colon punctuation\">::</span><span class=\"token class-name\">Document</span><span class=\"token double-colon punctuation\">::</span><span class=\"token function\">open</span><span class=\"token punctuation\">(</span><span class=\"token string\">\"facture.pdf\"</span><span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span><span class=\"code-line\" id=\"code-2-L4\" data-line=\"4\"><span class=\"token keyword\">const</span> <span class=\"token keyword\">auto</span> report <span class=\"token operator\">=</span> cydoclab<span class=\"token double-colon punctuation\">::</span><span class=\"token function\">inspect_pdf</span><span class=\"token punctuation\">(</span>document<span class=\"token punctuation\">)</span><span class=\"token punctuation\">;</span></span></code></pre></div><p>Le cœur requiert qpdf 12 ou ultérieur. Les modules optionnels ajoutent PDFium, l’OCR, l’analyse visuelle, l’inspection Office, les signatures et eIDAS. Utilisez les composants CMake installés correspondants lorsque votre application en dépend.</p>\n<h2 id=\"ui\">Afficher un rapport avec CyUI<a class=\"heading-anchor\" href=\"#/fr/integration/ui\" aria-label=\"Lien vers Afficher un rapport avec CyUI\">#</a></h2><p>Ajoutez le dépôt CyUI et le sous-dossier <code>ui/</code> au projet hôte, puis liez <code>CyDocLab::ui</code>. Fournissez à CyUI la cible ImGui de l’hôte lorsqu’elle existe. Appelez <code>cydoclab::ui::register_translations()</code> au démarrage, sélectionnez la langue dans CyUI et dessinez le panneau dans une frame de l’hôte.</p>\n<p>L’hôte gère le chargement des fichiers, les threads de travail, les décisions de confiance et les textures d’aperçu. Les panneaux affichent des rapports existants et renvoient à l’hôte la sélection d’un objet lorsque nécessaire.</p>\n",
+      "text": "Lier le cœur C++20 # cmake Copier find_package ( CyDocLab 0.1 CONFIG REQUIRED ) target_link_libraries ( my_app PRIVATE CyDocLab::cydoclab ) cpp Copier # include <cydoclab/pdf.hpp> const auto document = cydoclab :: Document :: open ( \"facture.pdf\" ) ; const auto report = cydoclab :: inspect_pdf ( document ) ; Le cœur requiert qpdf 12 ou ultérieur. Les modules optionnels ajoutent PDFium, l’OCR, l’analyse visuelle, l’inspection Office, les signatures et eIDAS. Utilisez les composants CMake installés correspondants lorsque votre application en dépend. Afficher un rapport avec CyUI # Ajoutez le dépôt CyUI et le sous-dossier ui/ au projet hôte, puis liez CyDocLab::ui . Fournissez à CyUI la cible ImGui de l’hôte lorsqu’elle existe. Appelez cydoclab::ui::register_translations() au démarrage, sélectionnez la langue dans CyUI et dessinez le panneau dans une frame de l’hôte. L’hôte gère le chargement des fichiers, les threads de travail, les décisions de confiance et les textures d’aperçu. Les panneaux affichent des rapports existants et renvoient à l’hôte la sélection d’un objet lorsque nécessaire. find_package(CyDocLab 0.1 CONFIG REQUIRED) target_link_libraries(my_app PRIVATE CyDocLab::cydoclab) #include <cydoclab/pdf.hpp> const auto document = cydoclab::Document::open(\"facture.pdf\"); const auto report = cydoclab::inspect_pdf(document);",
+      "headings": [
+        {
+          "id": "core",
+          "text": "Lier le cœur C++20",
+          "level": 2
+        },
+        {
+          "id": "ui",
+          "text": "Afficher un rapport avec CyUI",
+          "level": 2
+        }
+      ],
+      "anchors": [
+        "L1",
+        "L2",
+        "code-2-L1",
+        "code-2-L2",
+        "code-2-L3",
+        "code-2-L4"
+      ],
+      "languages": [
+        "cmake",
+        "cpp"
+      ],
+      "code": "find_package(CyDocLab 0.1 CONFIG REQUIRED)\ntarget_link_libraries(my_app PRIVATE CyDocLab::cydoclab)\n#include <cydoclab/pdf.hpp>\n\nconst auto document = cydoclab::Document::open(\"facture.pdf\");\nconst auto report = cydoclab::inspect_pdf(document);",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "d28472152bf5"
+    },
+    {
+      "id": "overview",
+      "title": "Manuel CyDocLab",
+      "description": "Inspecter les PDF, documents Office et scans.",
+      "section": "Découvrir",
+      "order": 0,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<p>CyDocLab est une boîte à outils C++20 d’analyse forensique pour l’examen de documents et les investigations techniques. Elle inventorie les structures, repère des écarts visuels ou textuels et présente les preuves utilisées pour valider les signatures.</p>\n<h2 id=\"entry-points\">Choisir un point d’entrée<a class=\"heading-anchor\" href=\"#/fr/overview/entry-points\" aria-label=\"Lien vers Choisir un point d’entrée\">#</a></h2><table>\n<thead>\n<tr>\n<th>Point d’entrée</th>\n<th>Usage</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Cœur C++20</td>\n<td>Analyser les octets originaux et exploiter les rapports typés dans votre application.</td>\n</tr>\n<tr>\n<td>Panneaux CyUI</td>\n<td>Afficher des rapports existants dans votre contexte Dear ImGui.</td>\n</tr>\n<tr>\n<td>Application de bureau</td>\n<td>Ouvrir un document, lancer un job CyToolsCore et examiner les résultats.</td>\n</tr>\n</tbody></table>\n<p>Consultez le <a href=\"#/fr/desktop\">guide de l’application</a>, le <a href=\"#/fr/analysis\">guide des analyses</a> ou le <a href=\"#/fr/integration\">guide d’intégration C++</a>. Voir aussi <a href=\"#/fr/trust\">les signatures et la confiance historique</a>.</p>\n<h2 id=\"interpretation\">Replacer les constats dans leur contexte<a class=\"heading-anchor\" href=\"#/fr/overview/interpretation\" aria-label=\"Lien vers Replacer les constats dans leur contexte\">#</a></h2><p>Le cœur ouvre les documents en lecture seule et calcule l’empreinte SHA-256 des octets analysés. Une annotation, une mise à jour incrémentale, une couche OCR masquée ou une zone de scan répétée peut avoir une explication légitime. Examinez la localisation et la couverture déclarées avec le document original. Une recherche incomplète ou une validation indéterminée laisse la question correspondante ouverte.</p>\n",
+      "text": "CyDocLab est une boîte à outils C++20 d’analyse forensique pour l’examen de documents et les investigations techniques. Elle inventorie les structures, repère des écarts visuels ou textuels et présente les preuves utilisées pour valider les signatures. Choisir un point d’entrée # Point d’entrée Usage Cœur C++20 Analyser les octets originaux et exploiter les rapports typés dans votre application. Panneaux CyUI Afficher des rapports existants dans votre contexte Dear ImGui. Application de bureau Ouvrir un document, lancer un job CyToolsCore et examiner les résultats. Consultez le guide de l’application , le guide des analyses ou le guide d’intégration C++ . Voir aussi les signatures et la confiance historique . Replacer les constats dans leur contexte # Le cœur ouvre les documents en lecture seule et calcule l’empreinte SHA-256 des octets analysés. Une annotation, une mise à jour incrémentale, une couche OCR masquée ou une zone de scan répétée peut avoir une explication légitime. Examinez la localisation et la couverture déclarées avec le document original. Une recherche incomplète ou une validation indéterminée laisse la question correspondante ouverte.",
+      "headings": [
+        {
+          "id": "entry-points",
+          "text": "Choisir un point d’entrée",
+          "level": 2
+        },
+        {
+          "id": "interpretation",
+          "text": "Replacer les constats dans leur contexte",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [
+        "#/fr/desktop",
+        "#/fr/analysis",
+        "#/fr/integration",
+        "#/fr/trust"
+      ],
+      "kind": "guide",
+      "revision": "2527ffe3c123"
+    },
+    {
+      "id": "trust",
+      "title": "Signatures PDF et confiance historique",
+      "description": "Distinguer intégrité, confiance, changements permis et révocation.",
+      "section": "Analyser",
+      "order": 3,
+      "sourceRevision": "1",
+      "locale": "fr",
+      "html": "<h2 id=\"signatures\">Signatures PDF<a class=\"heading-anchor\" href=\"#/fr/trust/signatures\" aria-label=\"Lien vers Signatures PDF\">#</a></h2><p>Consultez séparément l’intégrité cryptographique, la confiance dans les certificats, le périmètre signé et les modifications après signature. Une signature peut couvrir une révision antérieure. DocMDP et FieldMDP aident à qualifier les changements après signature et les modifications de champs verrouillés. Le module évalue les horodatages RFC 3161 et les preuves PAdES-LT/LTA du DSS, dont les CRL et réponses OCSP embarquées lorsqu’elles s’appliquent.</p>\n<p>Fournissez des ancres de confiance indépendantes si nécessaire. Des éléments de confiance ou de révocation manquants peuvent laisser une partie du rapport indéterminée.</p>\n<h2 id=\"archives\">ASiC-E et eIDAS<a class=\"heading-anchor\" href=\"#/fr/trust/archives\" aria-label=\"Lien vers ASiC-E et eIDAS\">#</a></h2><p>Le validateur de listes archivées authentifie le XML original de la TSL nationale à partir des LOTL historiques et vérifie les horodatages de l’archive dans l’ordre. Utilisez une empreinte du signataire de la LOTL historique obtenue indépendamment. La confiance dans les autorités d’horodatage repose sur des ancres configurées indépendamment ou sur des listes nationales authentifiées via l’API de la bibliothèque.</p>\n<p>Pour la révocation dans les archives, la bibliothèque peut utiliser un fournisseur historique et un cache local, ainsi qu’interroger des points de distribution si cette option est activée. Chaque preuve est réauthentifiée et évaluée à la date de génération du jeton. Les points de distribution actuels peuvent renvoyer des preuves qui ne couvrent pas un horodatage ancien. Le rapport présente séparément la provenance et la couverture de la révocation.</p>\n",
+      "text": "Signatures PDF # Consultez séparément l’intégrité cryptographique, la confiance dans les certificats, le périmètre signé et les modifications après signature. Une signature peut couvrir une révision antérieure. DocMDP et FieldMDP aident à qualifier les changements après signature et les modifications de champs verrouillés. Le module évalue les horodatages RFC 3161 et les preuves PAdES-LT/LTA du DSS, dont les CRL et réponses OCSP embarquées lorsqu’elles s’appliquent. Fournissez des ancres de confiance indépendantes si nécessaire. Des éléments de confiance ou de révocation manquants peuvent laisser une partie du rapport indéterminée. ASiC-E et eIDAS # Le validateur de listes archivées authentifie le XML original de la TSL nationale à partir des LOTL historiques et vérifie les horodatages de l’archive dans l’ordre. Utilisez une empreinte du signataire de la LOTL historique obtenue indépendamment. La confiance dans les autorités d’horodatage repose sur des ancres configurées indépendamment ou sur des listes nationales authentifiées via l’API de la bibliothèque. Pour la révocation dans les archives, la bibliothèque peut utiliser un fournisseur historique et un cache local, ainsi qu’interroger des points de distribution si cette option est activée. Chaque preuve est réauthentifiée et évaluée à la date de génération du jeton. Les points de distribution actuels peuvent renvoyer des preuves qui ne couvrent pas un horodatage ancien. Le rapport présente séparément la provenance et la couverture de la révocation.",
+      "headings": [
+        {
+          "id": "signatures",
+          "text": "Signatures PDF",
+          "level": 2
+        },
+        {
+          "id": "archives",
+          "text": "ASiC-E et eIDAS",
+          "level": 2
+        }
+      ],
+      "anchors": [],
+      "languages": [],
+      "code": "",
+      "assets": [],
+      "links": [],
+      "kind": "guide",
+      "revision": "6fb7e58b3fc9"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+/build/
+/out/
+/data/
+/runtime/
+/.cytools/
+/.vs/
+/.CyDocBuild/node_modules/
+/CMakeUserPresets.json
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+gitleaks-report*.json
+gitleaks-report*.sarif

@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": "1.0",
+  "id": "cy.tool.doclab",
+  "name": "CyDocLab",
+  "version": "0.1.0",
+  "description": "Static document forensics with the CyDocLab C++20 engine.",
+  "vendor": "Cyberalien",
+  "author": "Cyberalien",
+  "executable": "runtime/python/Scripts/python.exe app/tool.py",
+  "categories": [
+    "utility"
+  ],
+  "tags": [
+    "pdf",
+    "office",
+    "forensics"
+  ],
+  "capabilities": [
+    "jobs",
+    "cancellation"
+  ],
+  "backends": [],
+  "platforms": [
+    {
+      "os": "Windows",
+      "architecture": "x64",
+      "status": "Experimental",
+      "computeBackends": [
+        "CPU"
+      ]
+    },
+    {
+      "os": "Linux",
+      "architecture": "x64",
+      "status": "Experimental",
+      "computeBackends": [
+        "CPU"
+      ]
+    }
+  ],
+  "interfaces": [
+    "Native",
+    "CLI",
+    "JSONL",
+    "HTTP",
+    "MCP",
+    "ImGui"
+  ],
+  "runtimeRequirements": [],
+  "concurrency": {
+    "policy": "Sequential",
+    "maxWorkers": 1
+  },
+  "operations": [
+    {
+      "id": "analyze",
+      "name": "Analyze document",
+      "description": "Analyze a private snapshot and write a JSON summary of the results. The original remains read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "x-cy-kind": "File",
+            "description": "Absolute local path or path under the Tool input directory. Imported automatically."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "pdf",
+              "office",
+              "ocr",
+              "visual",
+              "signatures",
+              "archive"
+            ],
+            "default": "pdf"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "default": 1,
+            "description": "One-based PDF page for OCR or visual comparison."
+          },
+          "tessdata": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "Absolute path to locally installed Tesseract language data."
+          },
+          "languages": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_]+(\\+[A-Za-z0-9_]+)*$",
+            "default": "eng"
+          },
+          "certificate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "x-cy-kind": "File",
+            "description": "Optional PEM trust anchors for signatures or archive timestamp validation."
+          },
+          "archivePin": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$",
+            "description": "Independently authenticated historical LOTL signer certificate SHA-256."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "ocr"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "tessdata"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "archive"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "archivePin"
+              ]
+            }
+          }
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "x-cy-kind": "File"
+          },
+          "mimeType": {
+            "const": "application/json"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "report": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "file",
+          "mimeType",
+          "sha256",
+          "report"
+        ],
+        "additionalProperties": false
+      },
+      "resourceRequirements": {
+        "ramBytes": 536870912,
+        "diskBytes": 160000000
+      },
+      "permissions": [],
+      "supportedBackends": [],
+      "canRunAsync": true,
+      "canCancel": true,
+      "supportsProgress": true
+    }
+  ],
+  "standaloneExecutable": "CyDocLab.exe"
+}

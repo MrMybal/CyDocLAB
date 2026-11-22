@@ -1,0 +1,70 @@
+name: Verify repository
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  documentation-and-secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history and tracked files
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            --output "$package"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $package" | sha256sum --check
+          tar -xzf "$package" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --ignore-gitleaks-allow --no-banner .
+          mkdir "$RUNNER_TEMP/cydoclab-source"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/cydoclab-source"
+          "$RUNNER_TEMP/gitleaks" dir --redact=100 --ignore-gitleaks-allow --no-banner \
+            --max-archive-depth 2 "$RUNNER_TEMP/cydoclab-source"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix .CyDocBuild --omit=optional
+      - name: Verify the committed offline manual
+        shell: bash
+        run: |
+          npm run check --prefix .CyDocBuild
+          git diff --exit-code -- Documentation
+          test -z "$(git status --porcelain -- Documentation)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cydoclab-offline-manual
+          path: Documentation/
+          if-no-files-found: error
+
+  core-windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test the C++20 core
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'qpdf.zip'
+          Invoke-WebRequest -Uri 'https://github.com/qpdf/qpdf/releases/download/v12.4.2/qpdf-12.4.2-msvc64.zip' -OutFile $archive
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          if ($hash -ne 'db87077e683630c1217e0e8f9a20a9749d952ab676e881c3689187763a5de25d') { throw 'Unexpected qpdf checksum' }
+          $dependencies = Join-Path $env:RUNNER_TEMP 'qpdf'
+          Expand-Archive -LiteralPath $archive -DestinationPath $dependencies
+          $config = Get-ChildItem -LiteralPath $dependencies -Recurse -File -Filter qpdfConfig.cmake | Select-Object -First 1
+          $runtime = Get-ChildItem -LiteralPath $dependencies -Recurse -File -Filter 'qpdf*.dll' | Select-Object -First 1
+          if (!$config -or !$runtime) { throw 'qpdf package is incomplete' }
+          $env:PATH = "$($runtime.DirectoryName);$env:PATH"
+          cmake -S . -B build -A x64 "-Dqpdf_DIR=$($config.DirectoryName)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build -C Release --output-on-failure

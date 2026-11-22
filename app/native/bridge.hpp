@@ -1,0 +1,86 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <variant>
+
+#include <cydoclab/ui.hpp>
+
+#ifdef CYDOCLAB_APP_PDFIUM
+#include <cydoclab/pdf_view.hpp>
+#endif
+
+#ifdef _WIN32
+#define CDL_EXPORT extern "C" __declspec(dllexport)
+#else
+#define CDL_EXPORT extern "C" __attribute__((visibility("default")))
+#endif
+
+namespace app {
+
+enum Mode {
+    pdf, office, ocr, visual, signatures, archive, mode_count
+};
+
+struct Request {
+    const char* path;
+    const char* name;
+    const char* tessdata;
+    const char* languages;
+    const char* certificate;
+    const char* archive_pin;
+    int mode;
+    int page;
+};
+
+using Payload = std::variant<cydoclab::PdfReport
+#ifdef CYDOCLAB_UI_OFFICE
+    , cydoclab::OfficeReport
+#endif
+#ifdef CYDOCLAB_UI_OCR
+    , cydoclab::PdfScanComparison
+#endif
+#ifdef CYDOCLAB_UI_VISUAL
+    , cydoclab::VisualScanReport
+#endif
+#ifdef CYDOCLAB_UI_SIGNATURES
+    , cydoclab::PdfSignatureReport
+#endif
+#ifdef CYDOCLAB_EIDAS_ARCHIVE_ENABLED
+    , cydoclab::EidasArchiveReport
+#endif
+>;
+
+struct Report {
+    cydoclab::Document document;
+    Payload payload;
+    std::string summary;
+#ifdef CYDOCLAB_APP_PDFIUM
+    std::optional<cydoclab::PdfBitmap> preview;
+#endif
+};
+
+struct JobUpdate {
+    Report* report;
+    const char* message;
+    const char* output;
+    float progress;
+    int state; // 0 active, 1 completed, 2 failed, 3 cancelled.
+};
+
+using Submit = const char* (*)(const Request*);
+using Poll = void (*)(JobUpdate*);
+using Cancel = void (*)();
+
+std::filesystem::path path(const char* utf8);
+void set_error(const char* error);
+
+} // namespace app
+
+CDL_EXPORT int cdl_features();
+CDL_EXPORT const char* cdl_error();
+CDL_EXPORT app::Report* cdl_analyze(const app::Request* request);
+CDL_EXPORT const char* cdl_summary(const app::Report* report);
+CDL_EXPORT void cdl_release(app::Report* report);
+CDL_EXPORT int cdl_desktop(const char* settings, const char* initial_path, const char* capture,
+    app::Submit submit, app::Poll poll, app::Cancel cancel);
