@@ -13,4 +13,6 @@ Open `Documentation/Documentation.html` from disk. Distribute the complete `Docu
 
 The pinned MIT CyDoc 0.1.0 package was built from revision `e038c474577e1f305df3eba421f2b9c03b0f1d8d`. The source archive, license and generation dependency lock are included. [CyDoc source](https://github.com/MrMybal/CyDoc/tree/e038c474577e1f305df3eba421f2b9c03b0f1d8d)
 
+The export uses the standard CyDoc book favicon from its MIT-licensed assets.
+
 GitHub Actions validates the source and exports the manual as a repository artifact.
