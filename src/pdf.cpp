@@ -242,12 +242,8 @@ PdfReport inspect_pdf(const Document& document, const PdfOptions& options) {
         report.revision_history_complete = history.complete;
         report.warnings = std::move(history.warnings);
 
-        const auto& pages = pdf.getAllPages();
-        report.pages.reserve(pages.size());
-        for (const auto& page : pages) {
-            report.pages.push_back(read_page(page, report.pages.size() + 1));
-        }
-
+        // Search the objects before getAllPages(): QPDF turns direct page dictionaries into new indirect
+        // objects, which the search would otherwise skip as already indexed.
         IndicatorSearch search(report, options);
         search.inspect(pdf.getTrailer(), std::nullopt);
         report.objects.reserve(index.size());
@@ -264,12 +260,28 @@ PdfReport inspect_pdf(const Document& document, const PdfOptions& options) {
             read_signature(report, object, ref);
             search.inspect(object, ref);
         }
+        const auto& pages = pdf.getAllPages();
+        report.pages.reserve(pages.size());
+        for (const auto& page : pages) {
+            report.pages.push_back(read_page(page, report.pages.size() + 1));
+            const auto& added = report.pages.back();
+            if (!index.contains(added.object)) {
+                report.warnings.emplace_back("Page " + std::to_string(added.number) +
+                    " is not an indirect object of the file. Its reference was assigned by the parser.");
+            }
+        }
         for (const auto& warning : pdf.getWarnings()) {
             report.warnings.emplace_back(warning.what());
         }
         return report;
     } catch (const QPDFExc& error) {
         throw_pdf_error(error);
+    } catch (const Error&) {
+        throw;
+    } catch (const std::bad_alloc&) {
+        throw;
+    } catch (const std::exception& error) {
+        throw Error(ErrorCode::malformed, std::string("Unable to read the PDF: ") + error.what());
     }
 }
 

@@ -277,7 +277,7 @@ void read_field_mdp_policy(QPDF& pdf, PdfSignatureValidation& signature) {
 }
 
 void assess_field_mdp(QPDF& before, QPDF& after, const PdfRevision& changes, std::size_t revision,
-                      const PdfSignatureOptions& options, PdfSignatureReport& report) {
+                      const PdfSignatureOptions& options, PdfSignatureReport& report, bool parser_warnings) {
     const auto active = [&](const auto& signature) {
         return signature.field_mdp_policy && signature.signed_revision && *signature.signed_revision < revision;
     };
@@ -295,7 +295,7 @@ void assess_field_mdp(QPDF& before, QPDF& after, const PdfRevision& changes, std
         result.revision = revision;
         MdpObjectComparison comparison(budget, stream_bytes, &changed);
         compare_fields(old, now, *signature.field_mdp_policy, report, comparison, result);
-        if (before.anyWarnings() || after.anyWarnings()) {
+        if (parser_warnings || before.anyWarnings() || after.anyWarnings()) {
             if (result.status == PdfFieldMdpStatus::allowed) result.status = PdfFieldMdpStatus::indeterminate;
             result.diagnostics.emplace_back("QPDF reported warnings during FieldMDP comparison");
         }

@@ -82,9 +82,18 @@ def run(initial_path="", capture=""):
                         logging.getLogger(__name__).warning("Analysis ended: %s", text(current_message))
                     job = None
             except Exception as error:
+                logging.getLogger(__name__).warning("Could not follow the analysis: %s", error)
                 current_message = str(error).encode("utf-8")
                 pointer.contents.message = current_message
                 pointer.contents.state = 2
+                # Release the job slot so later analyses can run. A report the runtime still
+                # produces stays in `retained` and is freed when the window closes.
+                if job is not None:
+                    try:
+                        client.call("CancelJob", jobId=job)
+                    except Exception:
+                        pass
+                    job = None
 
         @Cancel
         def cancel():

@@ -25,6 +25,7 @@ namespace cydoclab::ui {
 void register_translations();
 
 // Draw inside an existing ImGui frame and window. Use a stable ID per panel instance.
+// Report panels fill the remaining height of the window with a list and a detail pane.
 void draw_document(const char* id, const Document& document);
 
 struct PdfObjectRequest {
@@ -33,17 +34,27 @@ struct PdfObjectRequest {
 };
 
 struct PdfPanelState {
+    enum class View { indicators, revisions, objects, fonts, diagnostics };
     cyui::TextFilter objects;
+    std::optional<View> view; // Empty: indicators when present, otherwise revisions.
+    std::optional<std::size_t> selected_indicator;
+    std::optional<std::size_t> selected_revision;
+    std::optional<PdfObjectRequest> selected_object; // Highlighted row; set from the returned request.
 };
 
-// Returns a request when a user selects an object. The host can pass it to read_pdf_object.
-[[nodiscard]] std::optional<PdfObjectRequest> draw_pdf(const char* id, const PdfReport& report, PdfPanelState& state);
+// Returns a request when a user selects an object. The host can pass it to read_pdf_object and
+// give the result back as `details` on later frames to show the syntax in the detail pane.
+[[nodiscard]] std::optional<PdfObjectRequest> draw_pdf(const char* id, const PdfReport& report, PdfPanelState& state,
+                                                      const PdfObjectDetails* details = nullptr);
 void draw_pdf_object(const char* id, const PdfObjectRequest& request, const PdfObjectDetails& details);
 
 #ifdef CYDOCLAB_UI_OFFICE
 struct OfficePanelState {
+    enum class View { macros, embedded, external, diagnostics };
     cyui::TextFilter references;
     bool signals_only = false;
+    std::optional<View> view; // Empty: the first non-empty inventory.
+    std::optional<std::size_t> selected;
 };
 
 void draw_office(const char* id, const OfficeReport& report, OfficePanelState& state);
@@ -56,6 +67,14 @@ struct ScanPreview {
     ImVec2 uv_min{0, 0};
     ImVec2 uv_max{1, 1};
 };
+
+// Zoom and position of a raster view. Default values fit the raster in the view.
+struct ScanViewState {
+    float zoom = 0; // Screen pixels per raster pixel. Zero fits the raster.
+    ImVec2 center{-1, -1}; // Raster coordinate at the centre of the view.
+    bool all_findings = true; // Outline every listed finding, not only the selection.
+    std::optional<RasterRectangle> focus; // Centred once, then cleared.
+};
 #endif
 
 #ifdef CYDOCLAB_UI_OCR
@@ -63,6 +82,7 @@ struct OcrPanelState {
     cyui::TextFilter blocks;
     bool findings_only = true;
     std::optional<std::size_t> selected_block;
+    ScanViewState view;
 };
 
 void draw_ocr(const char* id, const PdfScanComparison& report, OcrPanelState& state, const ScanPreview* preview = nullptr);
@@ -73,12 +93,22 @@ struct VisualPanelState {
     enum class Finding { duplicate, pixel };
     Finding selection_kind = Finding::duplicate;
     std::optional<std::size_t> selected_finding;
+    ScanViewState view;
 };
 
 void draw_visual(const char* id, const VisualScanReport& report, VisualPanelState& state, const ScanPreview* preview = nullptr);
 #endif
 
 #ifdef CYDOCLAB_UI_SIGNATURES
+struct SignaturePanelState {
+    enum class View { signatures, dss, diagnostics };
+    View view = View::signatures;
+    std::optional<std::size_t> selected_signature; // Empty: the first signature.
+    std::optional<std::size_t> selected_evidence;
+};
+
+void draw_signatures(const char* id, const PdfSignatureReport& report, SignaturePanelState& state);
+// Keeps its selection in ImGui window storage.
 void draw_signatures(const char* id, const PdfSignatureReport& report);
 #endif
 

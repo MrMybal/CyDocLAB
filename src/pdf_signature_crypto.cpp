@@ -191,7 +191,8 @@ ChainResult verify_chain(X509_STORE* store, X509* signer, STACK_OF(X509)* untrus
     X509_STORE_CTX_set_time(context.get(), 0, time);
     X509_VERIFY_PARAM_set_auth_level(X509_STORE_CTX_get0_param(context.get()), 2);
     if (check_revocation) {
-        X509_STORE_CTX_set_flags(context.get(), X509_V_FLAG_CRL_CHECK);
+        // Check every certificate of the path: a revoked intermediate authority must not pass.
+        X509_STORE_CTX_set_flags(context.get(), X509_V_FLAG_CRL_CHECK | X509_V_FLAG_CRL_CHECK_ALL);
     }
     const auto verified = X509_verify_cert(context.get());
     const auto code = X509_STORE_CTX_get_error(context.get());
@@ -681,6 +682,19 @@ void PdfSignatureCrypto::verify(std::span<const std::uint8_t> der, std::span<con
         } else if (CMS_verify(cms.get(), impl_->supplemental.get(), nullptr, input.get(), nullptr,
                               CMS_BINARY | CMS_NO_SIGNER_CERT_VERIFY) == 1) {
             result.integrity = PdfSignatureIntegrity::verified;
+            // Collisions make MD5 and MD4 signatures unable to bind the signed bytes.
+            for (int index = 0; index < count; ++index) {
+                X509_ALGOR* digest = nullptr;
+                CMS_SignerInfo_get0_algs(sk_CMS_SignerInfo_value(infos, index), nullptr, nullptr, &digest, nullptr);
+                const ASN1_OBJECT* algorithm = nullptr;
+                if (digest) X509_ALGOR_get0(&algorithm, nullptr, nullptr, digest);
+                const auto nid = algorithm ? OBJ_obj2nid(algorithm) : NID_undef;
+                if (nid == NID_md5 || nid == NID_md4) {
+                    result.integrity = PdfSignatureIntegrity::unsupported;
+                    result.diagnostics.emplace_back("The signature uses an MD5 or MD4 digest, which does not protect against collisions");
+                    break;
+                }
+            }
         } else {
             result.integrity = PdfSignatureIntegrity::invalid;
             result.diagnostics.push_back(openssl_error("Detached CMS integrity verification failed"));

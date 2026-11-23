@@ -10,6 +10,7 @@
 #include <iostream>
 #include <sstream>
 #include <string_view>
+#include <vector>
 
 using namespace cydoclab;
 
@@ -111,6 +112,49 @@ void test_pdf() {
     require_error(ErrorCode::limit, [&] { (void)inspect_pdf(document, limits); });
 }
 
+std::string single_revision(const std::vector<std::string>& objects) {
+    std::string pdf = "%PDF-1.7\n";
+    std::string xref = "xref\n0 " + std::to_string(objects.size() + 1) + "\n0000000000 65535 f \n";
+    for (std::size_t index = 0; index < objects.size(); ++index) {
+        xref += entry(pdf.size());
+        pdf += std::to_string(index + 1) + " 0 obj\n" + objects[index] + "\nendobj\n";
+    }
+    const auto start = pdf.size();
+    return pdf + xref + "trailer\n<< /Size " + std::to_string(objects.size() + 1) + " /Root 1 0 R >>\nstartxref\n" +
+        std::to_string(start) + "\n%%EOF\n";
+}
+
+void test_pdf_hardening() {
+    // Bytes before %PDF- shift every position written in the file.
+    const std::string prefix(600, 'x');
+    const auto base = example_pdf(false);
+    const auto shifted = prefix + "\n" + example_pdf(true);
+    const Document document({shifted.begin(), shifted.end()}, "prefixed.pdf");
+    const auto report = inspect_pdf(document);
+    require(report.revision_history_complete && report.revisions.size() == 2, "Prefixed PDF should keep two revisions");
+    require(report.revisions[0].end_offset == prefix.size() + 1 + base.size(), "Wrong prefixed original boundary");
+    require(report.revisions[1].end_offset == shifted.size(), "Wrong prefixed latest boundary");
+    require(report.revisions[0].xref_offset < report.revisions[0].end_offset &&
+            report.revisions[0].xref_offset > prefix.size(), "Revision xref offsets should be file positions");
+    require(read_pdf_object(document, {5, 0}, {}, 0).syntax.find("Original") != std::string::npos,
+            "Wrong prefixed historical object");
+
+    // A page written as a direct dictionary must still be searched for active content.
+    const auto direct = single_revision({
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Count 1 /Kids [<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] "
+        "/AA << /O << /S /JavaScript /JS (app.alert) >> >> >>] >>",
+    });
+    const auto page_report = inspect_pdf(Document({direct.begin(), direct.end()}, "direct-page.pdf"));
+    require(page_report.indicator_search_complete, "The indicator search should complete");
+    require(std::ranges::any_of(page_report.indicators, [](const auto& item) {
+        return item.kind == PdfIndicatorKind::javascript;
+    }), "JavaScript on a direct page dictionary was missed");
+    require(std::ranges::any_of(page_report.warnings, [](const auto& warning) {
+        return warning.find("not an indirect object") != std::string::npos;
+    }), "A direct page should be reported");
+}
+
 #ifdef CYDOCLAB_TEST_PDFIUM
 void test_pdf_view() {
     const auto bytes = example_pdf(false);
@@ -165,6 +209,7 @@ int main() {
     try {
         test_input_and_models();
         test_pdf();
+        test_pdf_hardening();
 #ifdef CYDOCLAB_TEST_PDFIUM
         test_pdf_view();
 #endif

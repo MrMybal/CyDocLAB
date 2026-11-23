@@ -14,7 +14,8 @@ endif()
 
 find_package(SDL3 3.2 CONFIG REQUIRED)
 set(backends "${CYDOCLAB_CYUI_SOURCE_DIR}/third_party/imgui-sdl3")
-add_library(cydoclab_desktop SHARED native/analysis.cpp native/desktop.cpp
+add_library(cydoclab_desktop SHARED native/analysis.cpp native/desktop.cpp native/findings.cpp
+    native/translations.cpp native/views.cpp native/workspace.cpp
     "${backends}/imgui_impl_sdl3.cpp" "${backends}/imgui_impl_sdlrenderer3.cpp")
 target_include_directories(cydoclab_desktop PRIVATE "${backends}")
 target_link_libraries(cydoclab_desktop PRIVATE CyDocLab::ui SDL3::SDL3)

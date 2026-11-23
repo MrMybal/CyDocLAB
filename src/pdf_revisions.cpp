@@ -23,7 +23,14 @@ bool is_line_ending(char value) {
     return value == '\r' || value == '\n';
 }
 
-std::optional<RevisionBoundary> read_boundary(std::string_view bytes, std::size_t marker) {
+// Offsets written in a PDF are relative to its %PDF- header, which can follow leading bytes.
+std::size_t header_offset(std::string_view bytes) {
+    const auto header = bytes.substr(0, 1024).find("%PDF-");
+    return header == std::string_view::npos ? 0 : header;
+}
+
+// `xref` in the result is an absolute position in `bytes`.
+std::optional<RevisionBoundary> read_boundary(std::string_view bytes, std::size_t marker, std::size_t header) {
     if (marker > 0 && !is_line_ending(bytes[marker - 1])) {
         return std::nullopt;
     }
@@ -37,9 +44,11 @@ std::optional<RevisionBoundary> read_boundary(std::string_view bytes, std::size_
     const auto* end = bytes.data() + bytes.size();
     std::size_t xref = 0;
     const auto parsed = std::from_chars(bytes.data() + position, end, xref);
-    if (parsed.ec != std::errc{} || xref >= marker || parsed.ptr == end || !is_pdf_space(*parsed.ptr)) {
+    if (parsed.ec != std::errc{} || xref >= marker || marker - xref <= header || parsed.ptr == end ||
+        !is_pdf_space(*parsed.ptr)) {
         return std::nullopt;
     }
+    xref += header;
     position = static_cast<std::size_t>(parsed.ptr - bytes.data());
     while (position < bytes.size() && is_pdf_space(bytes[position])) {
         ++position;
@@ -64,17 +73,31 @@ std::optional<RevisionBoundary> read_boundary(std::string_view bytes, std::size_
     return RevisionBoundary{marker, xref, position};
 }
 
-std::optional<RevisionBoundary> find_boundary(std::string_view bytes, std::optional<std::size_t> xref = {}) {
+// The last boundary of the file.
+std::optional<RevisionBoundary> find_last_boundary(std::string_view bytes, std::size_t header) {
     auto marker = bytes.rfind("startxref");
     while (marker != std::string_view::npos) {
-        const auto boundary = read_boundary(bytes, marker);
-        if (boundary && (!xref || boundary->xref == *xref)) {
+        if (const auto boundary = read_boundary(bytes, marker, header)) {
             return boundary;
         }
         if (marker == 0) {
             break;
         }
         marker = bytes.rfind("startxref", marker - 1);
+    }
+    return std::nullopt;
+}
+
+// The first boundary that follows the xref section at absolute position `xref` and points back to it.
+// Searching forward keeps the revision from extending over content appended by later updates.
+std::optional<RevisionBoundary> find_boundary_after(std::string_view bytes, std::size_t header, std::size_t xref) {
+    auto marker = bytes.find("startxref", xref);
+    while (marker != std::string_view::npos) {
+        const auto boundary = read_boundary(bytes, marker, header);
+        if (boundary && boundary->xref == xref) {
+            return boundary;
+        }
+        marker = bytes.find("startxref", marker + 1);
     }
     return std::nullopt;
 }
@@ -111,7 +134,8 @@ void compare_objects(PdfRevision& revision, const PdfObjectIndex& older, const P
 PdfHistory read_history(QPDF& pdf, std::string_view bytes, const PdfOptions& options,
                         const PdfObjectIndex& latest_objects) {
     PdfHistory result;
-    const auto latest = find_boundary(bytes);
+    const auto header = header_offset(bytes);
+    const auto latest = find_last_boundary(bytes, header);
     if (!latest || options.max_revisions == 0) {
         result.warnings.emplace_back(!latest ? "No usable startxref/EOF boundary found" : "Revision analysis disabled");
         return result;
@@ -127,13 +151,19 @@ PdfHistory read_history(QPDF& pdf, std::string_view bytes, const PdfOptions& opt
     result.revisions.push_back({boundary.xref, boundary.end, {}, {}, {}});
     while (!previous.isNull()) {
         if (!previous.isInteger() || previous.getIntValue() < 0 ||
-            static_cast<unsigned long long>(previous.getIntValue()) >= bytes.size()) {
+            static_cast<unsigned long long>(previous.getIntValue()) >= bytes.size() - header) {
             result.warnings.emplace_back("A revision has an invalid /Prev pointer");
             break;
         }
-        const auto xref = static_cast<std::size_t>(previous.getIntValue());
+        const auto xref = static_cast<std::size_t>(previous.getIntValue()) + header;
         if (linearized && xref > boundary.xref && xref < boundary.marker) {
-            previous = QPDFObjectHandle::newNull(); // Linearization can use two xref sections in one revision.
+            // Linearization uses two xref sections in one revision. The main section must not chain further:
+            // QPDF would merge older revisions that this history could not show.
+            if (bytes.substr(xref, boundary.marker - xref).find("/Prev") != std::string_view::npos) {
+                result.warnings.emplace_back("A linearized cross-reference section links to older revisions");
+                break;
+            }
+            previous = QPDFObjectHandle::newNull();
             break;
         }
         if (xref >= boundary.xref) {
@@ -144,7 +174,7 @@ PdfHistory read_history(QPDF& pdf, std::string_view bytes, const PdfOptions& opt
             result.warnings.emplace_back("Revision limit reached");
             break;
         }
-        const auto older_boundary = find_boundary(bytes.substr(0, boundary.xref), xref);
+        const auto older_boundary = find_boundary_after(bytes.substr(0, boundary.xref), header, xref);
         if (!older_boundary) {
             result.warnings.emplace_back("No matching startxref/EOF boundary for /Prev");
             break;
@@ -173,6 +203,9 @@ PdfHistory read_history(QPDF& pdf, std::string_view bytes, const PdfOptions& opt
             break;
         } catch (const Error& error) {
             result.warnings.emplace_back(error.what());
+            break;
+        } catch (const std::exception& error) {
+            result.warnings.emplace_back(std::string("Unable to read a historical revision: ") + error.what());
             break;
         }
     }

@@ -119,6 +119,7 @@ struct Snapshot {
     Refs protected_objects;
     std::map<Ref, QPDFXRefEntry> xref;
     std::vector<std::string> warnings;
+    std::uint64_t header = 0; // QPDF offsets are relative to the %PDF- header.
 
     Object object(Ref ref) {
         return pdf.getObject(QPDFObjGen(ref.number, ref.generation));
@@ -138,6 +139,7 @@ struct Snapshot {
     }
 
     Snapshot(std::string_view bytes, const PdfOptions& options, std::size_t& remaining) {
+        if (const auto at = bytes.substr(0, 1024).find("%PDF-"); at != std::string_view::npos) header = at;
         parse_pdf(pdf, bytes, options);
         const auto catalog = pdf.getRoot();
         root = reference(catalog);
@@ -499,7 +501,7 @@ private:
     bool xref_stream(Ref ref) {
         const auto& entry = now.xref.at(ref);
         auto object = now.object(ref);
-        return entry.getType() == 1 && static_cast<std::uint64_t>(entry.getOffset()) == revision.xref_offset &&
+        return entry.getType() == 1 && static_cast<std::uint64_t>(entry.getOffset()) + now.header == revision.xref_offset &&
             object.isStream() && object.getDict().getKey("/Type").isNameAndEquals("/XRef") &&
             !now.graph.incoming.contains(ref);
     }
@@ -830,7 +832,8 @@ void assess_pdf_doc_mdp(std::string_view input, const PdfSignatureOptions& optio
             Snapshot now(input.substr(0, static_cast<std::size_t>(current.end_offset)), options.pdf, budget);
             if (check_fields) {
                 try {
-                    assess_field_mdp(old.pdf, now.pdf, current, index, options, report);
+                    assess_field_mdp(old.pdf, now.pdf, current, index, options, report,
+                                     !old.warnings.empty() || !now.warnings.empty());
                 } catch (const std::exception& error) {
                     for (auto& signature : report.signatures) {
                         if (active_fields(signature) && (signature.field_mdp_revisions.empty() ||

@@ -53,7 +53,7 @@ struct PdfIndicator {
 };
 
 struct PdfRevision {
-    std::uint64_t xref_offset = 0;
+    std::uint64_t xref_offset = 0; // Position in the file, including any bytes before the %PDF- header.
     std::uint64_t end_offset = 0; // End of the %%EOF line, exclusive.
     std::vector<PdfObjectRef> added;
     std::vector<PdfObjectRef> replaced;

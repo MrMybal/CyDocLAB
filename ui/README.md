@@ -34,6 +34,14 @@ Les vues PDF et document fonctionnent avec le cœur seul. Ajouter les composants
 | Listes LOTL et TSL authentifiées | `draw_trusted_lists` | `eidas` |
 | Provenance ASiC-E, horodatages et preuves de révocation | `draw_archive` | `eidas_archive` |
 
+## Disposition des panneaux
+
+Chaque panneau affiche un en-tête, des tuiles de synthèse et un sélecteur de vue, puis remplit la hauteur restante de la fenêtre avec une liste et un volet de détail séparés par une poignée. Les panneaux OCR et visuel affichent la page dans une vue zoomable : molette pour zoomer, glisser pour se déplacer, double-clic pour ajuster. Un clic sur une zone sélectionne le constat correspondant.
+
+Les états (`PdfPanelState`, `OfficePanelState`, `OcrPanelState`, `VisualPanelState`, `SignaturePanelState`) conservent la vue et la sélection. L’hôte peut les modifier pour ouvrir un panneau sur un élément précis, par exemple `ocr_state.selected_block` et `ocr_state.view.focus`. `draw_signatures(id, report)` sans état garde sa sélection dans le stockage de la fenêtre ImGui.
+
+`<cydoclab/ui_widgets.hpp>` expose les briques communes : tuiles (`stat_tiles`), volets (`split_panes`), lignes de liste (`list_row`), bouton de copie et taille lisible. `set_panel_titles(false)` masque les titres des panneaux quand l’hôte titre déjà ses vues.
+
 ## Cycle de rendu
 
 Appeler `cydoclab::ui::register_translations()` au démarrage avant le rendu concurrent. L’hôte configure CyUI dans son contexte, puis peut choisir `cyui::setLocale("fr")`. L’anglais est la langue par défaut. Les noms de fichiers, liens, extraits et diagnostics du moteur restent affichés tels qu’ils sont fournis.
@@ -52,6 +60,8 @@ if (ImGui::Begin("Document")) {
         // Utiliser read_pdf_object(document, request->object, options, request->revision).
         request_object_details(*request);
     }
+    // Variante intégrée : transmettre les détails de l’objet sélectionné pour les afficher
+    // dans le volet de détail, draw_pdf("structure", report, pdf_state, &object_details).
     if (selected_object && object_details) {
         cydoclab::ui::draw_pdf_object("syntax", *selected_object, *object_details);
     }
