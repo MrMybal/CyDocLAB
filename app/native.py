@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import sys
 
-MODES = ("pdf", "office", "ocr", "visual", "signatures", "archive")
+MODES = ("pdf", "office", "ocr", "visual", "signatures", "archive", "metadata")
 
 
 class Request(c.Structure):

@@ -216,8 +216,30 @@ void test_word() {
         {"word/vbaProject.bin", vba_project()},
         {"word/embeddings/quoted file.bin", "fixture"},
         {"word/activeX/control.xml", "<control/>"},
+        {"docProps/core.xml", "<cp:coreProperties xmlns:cp='http://schemas.openxmlformats.org/package/2006/metadata/core-properties' "
+            "xmlns:dc='http://purl.org/dc/elements/1.1/' xmlns:dcterms='http://purl.org/dc/terms/'>"
+            "<dc:creator>Alice</dc:creator><cp:lastModifiedBy>Mallory</cp:lastModifiedBy>"
+            "<dcterms:created>2024-05-02T10:00:00Z</dcterms:created><dcterms:modified>2024-05-01T10:00:00Z</dcterms:modified>"
+            "</cp:coreProperties>"},
+        {"docProps/app.xml", "<Properties><Application>Microsoft Office Word</Application><TotalTime>0</TotalTime></Properties>"},
     });
     const auto report = inspect_office(document);
+    MetadataReport metadata;
+    metadata.properties = report.properties;
+    assess_metadata(metadata);
+    require(metadata.author == "Alice" && metadata.last_author == "Mallory" && metadata.creator_tool == "Microsoft Office Word",
+            "Expected Open XML document properties");
+    require(std::ranges::any_of(metadata.signals, [](const auto& item) {
+        return item.kind == MetadataSignalKind::modified_before_created;
+    }) && std::ranges::any_of(metadata.signals, [](const auto& item) {
+        return item.kind == MetadataSignalKind::different_last_author;
+    }), "Expected signals from the Office properties");
+    const auto findings = office_findings(report);
+    require(std::ranges::any_of(findings, [](const auto& item) {
+        return item.code == "office.macros" && item.severity == FindingSeverity::high;
+    }) && std::ranges::any_of(findings, [](const auto& item) {
+        return item.code == "office.flagged_references" && item.severity == FindingSeverity::high && item.view == 2;
+    }), "Expected Office findings");
     require(report.container == OfficeContainer::open_xml && report.family == OfficeFamily::word && report.sha256 == document.digest(),
             "The package family should be determined by its contents");
     require(report.macros.size() == 1 && report.macros[0].kind == OfficeMacroKind::vba_project &&

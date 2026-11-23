@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cydoclab/findings.hpp>
 #include <cydoclab/pdf_view.hpp>
 #include <cydoclab/visual_export.hpp>
 
@@ -94,5 +95,8 @@ struct PdfScanDuplicateComparison {
     const Document& reference, std::size_t reference_page, const Document& questioned, std::size_t questioned_page,
     const VisualOptions& options = {}, const PdfRenderOptions& reference_render = {},
     const PdfRenderOptions& questioned_render = {});
+
+// Views: 0 repeated regions, 1 pixel findings.
+[[nodiscard]] CYDOCLAB_VISUAL_EXPORT std::vector<Finding> visual_findings(const VisualScanReport& report);
 
 } // namespace cydoclab

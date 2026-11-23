@@ -23,6 +23,7 @@ struct OfficeInspection {
     void record(OfficeMacro value);
     void record(OfficeEmbeddedObject value);
     void record(OfficeExternalReference value);
+    void property(MetadataSource source, std::string name, std::string value);
 };
 
 void inspect_package(std::span<const std::uint8_t> bytes, OfficeInspection& inspection);

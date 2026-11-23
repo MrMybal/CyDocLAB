@@ -3,6 +3,7 @@
 #include <chrono>
 
 #include <cydoclab/eidas.hpp>
+#include <cydoclab/findings.hpp>
 #include <cydoclab/pdf.hpp>
 #include <cydoclab/signatures_export.hpp>
 
@@ -206,5 +207,8 @@ struct PdfSignatureReport {
 // Trust anchors come from configured local sources. DSS artifacts are read offline.
 [[nodiscard]] CYDOCLAB_SIGNATURES_EXPORT PdfSignatureReport validate_pdf_signatures(
     const Document& document, const PdfSignatureOptions& options = {});
+
+// Views: 0 signatures (`item` is a signature index), 1 DSS evidence, 2 diagnostics.
+[[nodiscard]] CYDOCLAB_SIGNATURES_EXPORT std::vector<Finding> signature_findings(const PdfSignatureReport& report);
 
 } // namespace cydoclab

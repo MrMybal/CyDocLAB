@@ -4,6 +4,8 @@
 #include <string>
 #include <variant>
 
+#include <cydoclab/findings.hpp>
+#include <cydoclab/metadata.hpp>
 #include <cydoclab/ui.hpp>
 
 #ifdef CYDOCLAB_APP_PDFIUM
@@ -19,7 +21,7 @@
 namespace app {
 
 enum Mode {
-    pdf, office, ocr, visual, signatures, archive, mode_count
+    pdf, office, ocr, visual, signatures, archive, metadata, mode_count
 };
 
 struct Request {
@@ -33,7 +35,7 @@ struct Request {
     int page;
 };
 
-using Payload = std::variant<cydoclab::PdfReport
+using Payload = std::variant<cydoclab::PdfReport, cydoclab::MetadataReport
 #ifdef CYDOCLAB_UI_OFFICE
     , cydoclab::OfficeReport
 #endif
@@ -74,6 +76,8 @@ using Cancel = void (*)();
 
 std::filesystem::path path(const char* utf8);
 void set_error(const char* error);
+// The findings of a report, computed by the module that produced it.
+std::vector<cydoclab::Finding> report_findings(const Report& report);
 
 } // namespace app
 

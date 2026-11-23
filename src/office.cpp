@@ -175,6 +175,20 @@ void OfficeInspection::record(OfficeExternalReference value) {
     record_with_budget(*this, report.external_references, std::move(value), report.external_coverage);
 }
 
+void OfficeInspection::property(MetadataSource source, std::string name, std::string value) {
+    constexpr std::size_t max_properties = 1'024;
+    constexpr std::size_t max_value = 16 * 1024;
+    const auto first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos || name.empty()) return;
+    value = value.substr(first, value.find_last_not_of(" \t\r\n") - first + 1);
+    if (report.properties.size() >= max_properties) {
+        warn("The document property limit was reached");
+        return;
+    }
+    if (value.size() > max_value) value.resize(max_value);
+    report.properties.push_back({source, std::move(name), std::move(value)});
+}
+
 } // namespace cydoclab::detail
 
 namespace cydoclab {

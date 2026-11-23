@@ -152,11 +152,7 @@ void hint(const char* english);
 void compare_text(const char* left_caption, std::string_view left, const char* right_caption, std::string_view right);
 
 #if defined(CYDOCLAB_UI_OCR) || defined(CYDOCLAB_UI_VISUAL)
-struct Overlay {
-    RasterRectangle bounds;
-    ImU32 colour;
-    bool selected = false;
-};
+using Overlay = RasterOverlay;
 
 struct ViewerResult {
     std::optional<std::size_t> clicked; // Index of the clicked overlay.

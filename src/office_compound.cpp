@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <chrono>
+#include <cstdio>
 #include <map>
 #include <set>
 #include <utility>
@@ -527,6 +529,127 @@ bool contains_vba_directory(Bytes bytes, const OfficeOptions& options) {
     return false;
 }
 
+std::string filetime_text(std::uint64_t ticks) {
+    // 100-nanosecond intervals since 1601-01-01 UTC.
+    constexpr std::uint64_t epoch_offset = 11'644'473'600ull;
+    const auto seconds = ticks / 10'000'000ull;
+    if (seconds < epoch_offset || seconds - epoch_offset > 253'402'300'799ull) return {};
+    using namespace std::chrono;
+    const sys_seconds time{std::chrono::seconds(static_cast<long long>(seconds - epoch_offset))};
+    const auto day = floor<days>(time);
+    const year_month_day calendar{day};
+    const hh_mm_ss clock{time - day};
+    char buffer[32];
+    std::snprintf(buffer, sizeof(buffer), "%04d-%02u-%02uT%02lld:%02lld:%02lldZ", static_cast<int>(calendar.year()),
+        static_cast<unsigned>(calendar.month()), static_cast<unsigned>(calendar.day()),
+        static_cast<long long>(clock.hours().count()), static_cast<long long>(clock.minutes().count()),
+        static_cast<long long>(clock.seconds().count()));
+    return buffer;
+}
+
+// Reads the first section of an OLE property set ([MS-OLEPS]).
+void read_property_set(Bytes stream, bool summary, OfficeInspection& inspection) {
+    if (stream.size() < 48 || u16(stream, 0) != 0xfffe || u32(stream, 24) == 0) {
+        inspection.warn("A document property stream has an invalid header");
+        return;
+    }
+    const std::size_t section = u32(stream, 44);
+    if (section > stream.size() - 8) {
+        inspection.warn("A document property section is out of bounds");
+        return;
+    }
+    const std::size_t size = u32(stream, section);
+    const std::size_t count = u32(stream, section + 4);
+    if (size < 8 || size > stream.size() - section || count > (size - 8) / 8 || count > 4096) {
+        inspection.warn("A document property section is damaged");
+        return;
+    }
+    const auto data = stream.subspan(section, size);
+    unsigned codepage = 1252;
+    for (std::size_t i = 0; i < count; ++i) {
+        if (u32(data, 8 + i * 8) == 1 && u32(data, 12 + i * 8) + 6 <= size) codepage = u16(data, u32(data, 12 + i * 8) + 4);
+    }
+    const auto name = [&](std::uint32_t id) -> const char* {
+        if (summary) {
+            switch (id) {
+            case 2: return "Title";
+            case 3: return "Subject";
+            case 4: return "Author";
+            case 5: return "Keywords";
+            case 6: return "Comments";
+            case 7: return "Template";
+            case 8: return "Last author";
+            case 9: return "Revision number";
+            case 10: return "Edit time";
+            case 11: return "Last printed";
+            case 12: return "Created";
+            case 13: return "Last saved";
+            case 14: return "Pages";
+            case 15: return "Words";
+            case 18: return "Application";
+            default: return nullptr;
+            }
+        }
+        switch (id) {
+        case 2: return "Category";
+        case 14: return "Manager";
+        case 15: return "Company";
+        default: return nullptr;
+        }
+    };
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto id = u32(data, 8 + i * 8);
+        const std::size_t offset = u32(data, 12 + i * 8);
+        const auto* caption = name(id);
+        if (!caption || offset > size - 4) continue;
+        const auto type = u32(data, offset) & 0xffff;
+        const auto value = offset + 4;
+        std::string text;
+        if (type == 0x1e && value + 4 <= size) { // VT_LPSTR
+            const std::size_t length = u32(data, value);
+            if (length > size - value - 4) continue;
+            std::string_view raw(reinterpret_cast<const char*>(data.data() + value + 4), length);
+            while (!raw.empty() && raw.back() == '\0') raw.remove_suffix(1);
+            if (codepage == 65001) {
+                text = std::string(raw);
+            } else {
+                for (const auto c : raw) append_utf8(text, static_cast<unsigned char>(c));
+            }
+        } else if (type == 0x1f && value + 4 <= size) { // VT_LPWSTR
+            const std::size_t length = u32(data, value);
+            if (length > (size - value - 4) / 2) continue;
+            text = wide_string(data.subspan(value + 4, length * 2));
+        } else if (type == 0x40 && value + 8 <= size) { // VT_FILETIME
+            const auto ticks = static_cast<std::uint64_t>(u32(data, value)) | (static_cast<std::uint64_t>(u32(data, value + 4)) << 32);
+            if (id == 10) {
+                text = std::to_string(ticks / 600'000'000ull) + " min";
+            } else {
+                text = filetime_text(ticks);
+            }
+        } else if (type == 0x03 && value + 4 <= size) { // VT_I4
+            text = std::to_string(static_cast<std::int32_t>(u32(data, value)));
+        } else if (type == 0x02 && value + 2 <= size) { // VT_I2
+            text = std::to_string(static_cast<std::int16_t>(u16(data, value)));
+        }
+        inspection.property(MetadataSource::office_summary, caption, std::move(text));
+    }
+}
+
+void read_summaries(Compound& compound, OfficeInspection& inspection) {
+    for (const auto& [stream_name, summary] : {std::pair{"\x05summaryinformation", true}, std::pair{"\x05documentsummaryinformation", false}}) {
+        const auto* entry = compound.stream(stream_name);
+        if (!entry || entry->entry->size == 0) continue;
+        const auto limit = static_cast<std::size_t>(std::min<std::uint64_t>(entry->entry->size, 1024 * 1024));
+        if (!inspection.consume(limit)) return;
+        try {
+            const auto stream = compound.read(*entry->entry, limit);
+            read_property_set(stream, summary, inspection);
+        } catch (const Error& error) {
+            inspection.warn(error.what());
+        }
+    }
+}
+
 void inspect_compound(Bytes bytes, OfficeInspection& inspection) {
     Compound compound(bytes, inspection.options.max_entries);
     auto& report = inspection.report;
@@ -538,6 +661,7 @@ void inspect_compound(Bytes bytes, OfficeInspection& inspection) {
         inspection.warn("The encrypted Office package requires decryption before inspection");
         return;
     }
+    read_summaries(compound, inspection);
     const auto* workbook = compound.stream("workbook");
     if (!workbook) {
         workbook = compound.stream("book");

@@ -1,6 +1,9 @@
 #pragma once
 
 #include <cyui/Core.h>
+
+#include <span>
+#include <cydoclab/metadata.hpp>
 #include <cydoclab/pdf.hpp>
 
 #ifdef CYDOCLAB_UI_OFFICE
@@ -48,6 +51,15 @@ struct PdfPanelState {
                                                       const PdfObjectDetails* details = nullptr);
 void draw_pdf_object(const char* id, const PdfObjectRequest& request, const PdfObjectDetails& details);
 
+struct MetadataPanelState {
+    enum class View { signals, properties, history, diagnostics };
+    std::optional<View> view; // Empty: signals when present, otherwise properties.
+    cyui::TextFilter properties;
+    std::optional<std::size_t> selected_signal;
+};
+
+void draw_metadata(const char* id, const MetadataReport& report, MetadataPanelState& state);
+
 #ifdef CYDOCLAB_UI_OFFICE
 struct OfficePanelState {
     enum class View { macros, embedded, external, diagnostics };
@@ -75,6 +87,17 @@ struct ScanViewState {
     bool all_findings = true; // Outline every listed finding, not only the selection.
     std::optional<RasterRectangle> focus; // Centred once, then cleared.
 };
+
+struct RasterOverlay {
+    RasterRectangle bounds;
+    ImU32 colour = 0;
+    bool selected = false;
+};
+
+// A zoomable raster with outlined areas. Returns the index of a clicked overlay.
+// Views that share one ScanViewState stay aligned.
+std::optional<std::size_t> draw_raster(const char* id, const ScanPreview* preview, std::size_t width, std::size_t height,
+                                       ScanViewState& view, std::span<const RasterOverlay> overlays = {});
 #endif
 
 #ifdef CYDOCLAB_UI_OCR

@@ -3,6 +3,8 @@
 #include <optional>
 
 #include <cydoclab/document.hpp>
+#include <cydoclab/findings.hpp>
+#include <cydoclab/metadata.hpp>
 #include <cydoclab/office_export.hpp>
 
 namespace cydoclab {
@@ -77,10 +79,15 @@ struct OfficeReport {
     std::vector<OfficeMacro> macros;
     std::vector<OfficeEmbeddedObject> embedded_objects;
     std::vector<OfficeExternalReference> external_references;
+    // Document properties: docProps parts of Open XML, SummaryInformation streams of compound files.
+    std::vector<MetadataProperty> properties;
     std::vector<std::string> warnings;
 };
 
 // Inventories document structures in memory. File names, fields and targets remain inert.
 [[nodiscard]] CYDOCLAB_OFFICE_EXPORT OfficeReport inspect_office(const Document& document, const OfficeOptions& options = {});
+
+// Views: 0 macros, 1 embedded objects, 2 external references, 3 diagnostics.
+[[nodiscard]] CYDOCLAB_OFFICE_EXPORT std::vector<Finding> office_findings(const OfficeReport& report);
 
 } // namespace cydoclab

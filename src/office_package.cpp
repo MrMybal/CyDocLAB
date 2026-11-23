@@ -415,6 +415,38 @@ void inspect_workbook(Package& package, const ZipEntry& entry, OfficeParts& part
 
 } // namespace
 
+// docProps/core.xml, app.xml and custom.xml. Damaged parts are reported without stopping the inspection.
+void read_properties(Package& package, const std::map<std::string, ZipEntry>& entries, OfficeInspection& inspection) {
+    const auto read = [&](const char* key, MetadataSource source, auto&& visit) {
+        const auto entry = entries.find(key);
+        if (entry == entries.end()) return;
+        try {
+            const auto document = read_xml(package, entry->second, inspection);
+            visit(document.document_element(), source);
+        } catch (const Error& error) {
+            inspection.warn(entry->second.name + ": " + error.what());
+        }
+    };
+    const auto simple = [&](pugi::xml_node root, MetadataSource source) {
+        for (const auto child : root.children()) {
+            if (child.type() != pugi::node_element) continue;
+            const std::string name = source == MetadataSource::office_core ? child.name() : std::string(local_name(child.name()));
+            if (child.first_child().type() == pugi::node_pcdata || child.first_child().type() == pugi::node_cdata) {
+                inspection.property(source, name, child.child_value());
+            }
+        }
+    };
+    read("docprops/core.xml", MetadataSource::office_core, simple);
+    read("docprops/app.xml", MetadataSource::office_app, simple);
+    read("docprops/custom.xml", MetadataSource::office_custom, [&](pugi::xml_node root, MetadataSource source) {
+        for (const auto property : root.children()) {
+            const auto* name = property.attribute("name").value();
+            const auto value = property.first_child();
+            if (*name && value) inspection.property(source, name, value.child_value());
+        }
+    });
+}
+
 void inspect_package(std::span<const std::uint8_t> bytes, OfficeInspection& inspection) {
     Package package(bytes);
     const auto entries = package.index(inspection);
@@ -446,6 +478,7 @@ void inspect_package(std::span<const std::uint8_t> bytes, OfficeInspection& insp
     if (parts.family == OfficeFamily::unknown) {
         throw Error(ErrorCode::unsupported, "The Open XML package has no recognized Word, Excel, or PowerPoint main part");
     }
+    read_properties(package, entries, inspection);
     for (const auto& [key, entry] : entries) {
         const auto type = types.lookup(key);
         const OfficeLocation location{entry.name, {}, {}, {}};

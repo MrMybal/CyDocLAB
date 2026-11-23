@@ -155,6 +155,97 @@ void test_pdf_hardening() {
     }), "A direct page should be reported");
 }
 
+void test_metadata() {
+    using namespace std::chrono;
+    const auto pdf_date = parse_metadata_time("D:20240305101530+01'00'");
+    require(pdf_date && pdf_date->zoned &&
+            pdf_date->time == sys_days(2024y / March / 5) + hours(9) + minutes(15) + seconds(30), "Wrong PDF date");
+    const auto iso_date = parse_metadata_time("2024-03-05T09:15:30Z");
+    require(iso_date && iso_date->time == pdf_date->time, "Wrong ISO date");
+    const auto exif_date = parse_metadata_time("2024:03:05 09:15:30");
+    require(exif_date && !exif_date->zoned, "Wrong EXIF date");
+    require(!parse_metadata_time("not a date") && !parse_metadata_time("2024-13-40"), "Invalid dates should be refused");
+
+    const std::string xmp =
+        "<?xpacket begin='' id='W5M0MpCehiHzreSzNTczkc9d'?><x:xmpmeta xmlns:x='adobe:ns:meta/'>"
+        "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>"
+        "<rdf:Description rdf:about='' xmlns:a='http://ns.adobe.com/xap/1.0/' xmlns:p='http://ns.adobe.com/pdf/1.3/'"
+        " xmlns:m='http://ns.adobe.com/xap/1.0/mm/' xmlns:e='http://ns.adobe.com/xap/1.0/sType/ResourceEvent#'"
+        " a:CreateDate='2024-03-05T09:15:30Z' a:ModifyDate='2024-06-01T08:00:00Z' p:Producer='iLovePDF'>"
+        "<a:CreatorTool>Writer &amp; Co</a:CreatorTool>"
+        "<m:History><rdf:Seq><rdf:li e:action='saved' e:when='2024-06-01T08:00:00Z' e:softwareAgent='Adobe Photoshop'/>"
+        "</rdf:Seq></m:History></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end='w'?>";
+    const auto metadata_stream = "<< /Type /Metadata /Subtype /XML /Length " + std::to_string(xmp.size()) + " >>\nstream\n" +
+        xmp + "\nendstream";
+    auto pdf = single_revision({
+        "<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>",
+        "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >>",
+        metadata_stream,
+        "<< /Producer (Writer) /CreationDate (D:20240305101530+01'00') /ModDate (D:20240101000000Z) /Author (Alice) >>",
+    });
+    // Reference the information dictionary and two different file identifiers from the trailer.
+    pdf.replace(pdf.find("/Root 1 0 R"), 11, "/Root 1 0 R /Info 5 0 R /ID [<00112233> <44556677>]");
+    const auto report = inspect_metadata(Document({pdf.begin(), pdf.end()}, "metadata.pdf"),
+                                         {.reference_time = sys_days(2025y / January / 1)});
+    require(report.author == "Alice" && report.producer == "Writer" && report.creator_tool == "Writer & Co",
+            "Wrong metadata summary");
+    require(report.history.size() == 1 && report.history[0].software == "Adobe Photoshop", "Missing XMP history");
+    const auto has = [&](MetadataSignalKind kind) {
+        return std::ranges::any_of(report.signals, [&](const auto& item) { return item.kind == kind; });
+    };
+    require(has(MetadataSignalKind::modified_before_created), "Missing modification before creation");
+    require(has(MetadataSignalKind::dates_disagree), "Missing date disagreement");
+    require(has(MetadataSignalKind::software_disagrees), "Missing software disagreement");
+    require(has(MetadataSignalKind::editing_software), "Missing editing software");
+    require(has(MetadataSignalKind::edit_history), "Missing edit history");
+    require(has(MetadataSignalKind::file_identifiers_differ), "Missing identifier difference");
+    const auto findings = metadata_findings(report);
+    require(std::ranges::any_of(findings, [](const auto& item) { return item.code == "metadata.editing_software"; }),
+            "Metadata findings should include the editor");
+
+    // A JPEG with an EXIF block: Software and two dates.
+    std::string exif("II*\0\x08\0\0\0", 8);
+    const std::string software = "GIMP 2.10\0";
+    const std::string modified = "2024:01:01 10:00:00\0";
+    const std::string original = "2024:02:01 10:00:00\0";
+    const auto put16 = [&](std::uint16_t value) { exif += static_cast<char>(value & 0xff); exif += static_cast<char>(value >> 8); };
+    const auto put32 = [&](std::uint32_t value) { put16(static_cast<std::uint16_t>(value)); put16(static_cast<std::uint16_t>(value >> 16)); };
+    const std::uint32_t data = 8 + 2 + 4 * 12 + 4;
+    put16(4);
+    put16(0x0131); put16(2); put32(static_cast<std::uint32_t>(software.size())); put32(data);
+    put16(0x0132); put16(2); put32(static_cast<std::uint32_t>(modified.size())); put32(data + static_cast<std::uint32_t>(software.size()));
+    put16(0x9003); put16(2); put32(static_cast<std::uint32_t>(original.size()));
+    put32(data + static_cast<std::uint32_t>(software.size() + modified.size()));
+    put16(0x8769); put16(4); put32(1); put32(0);
+    put32(0);
+    exif += software + modified + original;
+    std::string jpeg = "\xff\xd8\xff\xe1";
+    const auto segment = std::string("Exif\0\0", 6) + exif;
+    jpeg += static_cast<char>((segment.size() + 2) >> 8);
+    jpeg += static_cast<char>((segment.size() + 2) & 0xff);
+    jpeg += segment + "\xff\xd9";
+    const auto image = inspect_metadata(Document({jpeg.begin(), jpeg.end()}, "photo.jpg"));
+    require(image.creator_tool == "GIMP 2.10", "Missing EXIF software");
+    require(std::ranges::any_of(image.signals, [](const auto& item) {
+        return item.kind == MetadataSignalKind::modified_before_created;
+    }), "EXIF dates should be compared");
+    require_error(ErrorCode::unsupported, [&] { (void)inspect_metadata(Document(std::vector<std::uint8_t>{'P', 'K', 3, 4})); });
+}
+
+void test_findings() {
+    const auto bytes = example_pdf(true);
+    const auto report = inspect_pdf(Document({bytes.begin(), bytes.end()}, "sample.pdf"));
+    const auto findings = pdf_findings(report);
+    const auto uri = std::ranges::find_if(findings, [](const auto& item) { return item.code == "pdf.uri"; });
+    require(uri != findings.end() && uri->severity == FindingSeverity::low && uri->view == 0, "Missing URI finding");
+    require(finding_text(uri->detail, uri->detail_values) == "Links to external addresses. Found 1 time(s).",
+            "Wrong finding text");
+    require(std::ranges::any_of(findings, [](const auto& item) { return item.code == "pdf.incremental_updates"; }),
+            "Missing incremental update finding");
+    require(finding_text("{} and {}", {"a"}) == "a and {}", "Missing values should keep the marker");
+}
+
 #ifdef CYDOCLAB_TEST_PDFIUM
 void test_pdf_view() {
     const auto bytes = example_pdf(false);
@@ -210,6 +301,8 @@ int main() {
         test_input_and_models();
         test_pdf();
         test_pdf_hardening();
+        test_metadata();
+        test_findings();
 #ifdef CYDOCLAB_TEST_PDFIUM
         test_pdf_view();
 #endif

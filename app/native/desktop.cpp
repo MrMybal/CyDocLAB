@@ -5,6 +5,7 @@
 #include <imgui_impl_sdlrenderer3.h>
 
 #include <cstdlib>
+#include <fstream>
 #include <string_view>
 
 namespace app {
@@ -46,6 +47,11 @@ void capture_view(Workspace& workspace) {
     if (view == "settings") workspace.page = Page::settings;
     else if (view == "log") workspace.page = Page::log;
     else if (view == "overview") workspace.page = Page::overview;
+    else if (view == "compare") {
+        workspace.page = Page::analysis;
+        workspace.mode = pdf;
+        workspace.comparison.active = true;
+    }
     for (int analysis = 0; analysis < mode_count; ++analysis) {
         if (view == mode_info(analysis).key) {
             workspace.page = Page::analysis;
@@ -106,16 +112,27 @@ int render(const char* settings, const char* initial, const char* capture, Submi
         if (smoke) {
             const auto idle = ++frames > 5 && !workspace.busy() && !workspace.identifying.valid() && !workspace.pending_auto_run;
             if (idle && settled == 0) {
-                if (!workspace.document.empty() &&
-                    std::ranges::none_of(workspace.slots, [](const Slot& slot) { return slot.report != nullptr; })) {
-                    std::string reason = workspace.identity ? workspace.identity->error : std::string{};
-                    for (const auto& slot : workspace.slots) if (reason.empty() && !slot.error.empty()) reason = slot.error;
+                bool completed = false;
+                std::string reason = workspace.identity ? workspace.identity->error : std::string{};
+                for (const auto& slot : workspace.slots) {
+                    for (const auto& [key, result] : slot.results) {
+                        completed |= result.report != nullptr;
+                        if (reason.empty() && !result.error.empty()) reason = result.error;
+                    }
+                }
+                if (!workspace.document.empty() && !completed) {
                     throw std::runtime_error(reason.empty() ? "No analysis completed during the desktop check." : reason);
                 }
                 capture_view(workspace);
+                if (const char* report = SDL_getenv("CYDOCLAB_CAPTURE_REPORT"); report && *report) {
+                    std::ofstream output(path(report), std::ios::binary | std::ios::trunc);
+                    output << workspace.report_html();
+                }
             }
             // A few more frames let the selected view lay out before the capture.
-            if (idle && ++settled > 4) {
+            const auto comparing = workspace.comparison.active &&
+                (workspace.comparison.pending.valid() || !workspace.comparison.output);
+            if (idle && !comparing && ++settled > 4) {
                 const std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(
                     SDL_RenderReadPixels(platform.renderer, nullptr), SDL_DestroySurface);
                 if (!image || !SDL_SaveBMP(image.get(), capture)) throw std::runtime_error(SDL_GetError());

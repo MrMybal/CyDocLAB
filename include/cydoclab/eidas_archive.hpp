@@ -3,6 +3,7 @@
 #include <functional>
 
 #include <cydoclab/eidas.hpp>
+#include <cydoclab/findings.hpp>
 
 namespace cydoclab {
 
@@ -94,5 +95,7 @@ struct EidasArchiveReport {
 // Malformed containers, manifest mismatches and invalid historical XML raise a typed Error.
 [[nodiscard]] CYDOCLAB_SIGNATURES_EXPORT EidasArchiveReport validate_eidas_archive(
     const Document& archive, const EidasArchiveOptions& options);
+
+[[nodiscard]] CYDOCLAB_SIGNATURES_EXPORT std::vector<Finding> archive_findings(const EidasArchiveReport& report);
 
 } // namespace cydoclab

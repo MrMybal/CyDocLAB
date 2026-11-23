@@ -46,11 +46,6 @@ std::string format_name(const Identity& identity) {
     return tr(names[static_cast<int>(identity.format)]);
 }
 
-std::string utf8(const std::filesystem::path& value) {
-    const auto text = value.u8string();
-    return {reinterpret_cast<const char*>(text.data()), text.size()};
-}
-
 void open_location(const std::filesystem::path& location) {
     auto text = utf8(location.lexically_normal());
     std::ranges::replace(text, '\\', '/');
@@ -94,6 +89,7 @@ void Workspace::shortcuts() {
         else run_planned();
     }
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_W, ImGuiInputFlags_RouteGlobal) && !document.empty()) close_document();
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_E, ImGuiInputFlags_RouteGlobal) && identity) browse(Pick::report);
 }
 
 void Workspace::draw() {
@@ -152,10 +148,12 @@ void Workspace::top_bar() {
         const auto close_label = with_icon(cyui::icon::close, tr("Close")) + "###close";
         const auto run_label = with_icon(cyui::icon::play, tr("Run analyses")) + "###run";
         const auto cancel_label = with_icon(cyui::icon::stop, tr("Cancel")) + "###cancel";
+        const auto export_label = with_icon(cyui::icon::exportFile, tr("Export report")) + "###export";
         const auto spacing = ImGui::GetStyle().ItemSpacing.x;
         auto width = cyui::buttonWidth(open_label.c_str());
         if (!document.empty()) {
             width += spacing + cyui::buttonWidth(close_label.c_str());
+            width += spacing + cyui::buttonWidth(export_label.c_str());
             width += spacing + cyui::buttonWidth((busy() ? cancel_label : run_label).c_str());
         }
         ImGui::SameLine();
@@ -168,6 +166,12 @@ void Workspace::top_bar() {
             ImGui::SameLine();
             if (cyui::button(close_label.c_str(), cyui::Variant::ghost)) close_document();
             cyui::tooltip("Ctrl+W");
+            ImGui::SameLine();
+            {
+                const cyui::ScopedDisabled nothing(!identity);
+                if (cyui::button(export_label.c_str())) browse(Pick::report);
+                cyui::tooltip((tr("Saves an HTML report with the findings, the marked pages and the case notes.") + " (Ctrl+E)").c_str());
+            }
             ImGui::SameLine();
             if (busy()) {
                 const cyui::ScopedDisabled pending(cancelling && queue.empty());
@@ -199,9 +203,8 @@ void Workspace::sidebar() {
         cyui::sidebarGroup(tr("ANALYSES").c_str());
         for (int analysis = 0; analysis < mode_count; ++analysis) {
             if (!available(analysis)) continue;
-            const auto& slot = slots[static_cast<std::size_t>(analysis)];
             std::string badge;
-            switch (slot.state) {
+            switch (state(analysis)) {
             case SlotState::queued:
             case SlotState::running: badge = "…"; break;
             case SlotState::failed: badge = "!"; break;
@@ -242,7 +245,8 @@ void Workspace::status_bar() {
         if (active) {
             cyui::spinner("##busy", 5);
             ImGui::SameLine();
-            auto message = format(tr(cancelling ? "Cancelling: {}" : "Analyzing: {}"), {tr(mode_info(*active).name)});
+            auto message = format(tr(cancelling ? "Cancelling: {}" : "Analyzing: {}"), {tr(mode_info(active->mode).name)});
+            if (active->key > 0) message += " · " + format(tr("page {}"), {std::to_string(active->key)});
             if (!queue.empty()) message += " · " + format(tr("{} queued"), {std::to_string(queue.size())});
             cyui::statusText(cyui::Tone::accent, "%s", message.c_str());
         } else if (identifying.valid()) {
@@ -380,16 +384,22 @@ void Workspace::analysis_options(int analysis, bool compact) {
     auto& slot = slots[static_cast<std::size_t>(analysis)];
     const auto pdf_document = identity && identity->format == DocumentFormat::pdf;
     if ((analysis == ocr || analysis == visual) && pdf_document && !compact) {
-        ImGui::AlignTextToFramePadding();
-        cyui::textDim("%s", tr("Page").c_str());
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(cyui::dp(110));
-        ImGui::InputInt("##page", &slot.page);
-        const auto pages = page_count();
-        slot.page = std::clamp(slot.page, 1, pages > 0 ? pages : 1'000'000);
-        if (pages > 0) {
+        cyui::toggleSwitch(label("Every page").c_str(), &slot.all_pages);
+        if (!slot.all_pages) {
             ImGui::SameLine();
-            cyui::textFaint("%s", format(tr("of {}"), {std::to_string(pages)}).c_str());
+            cyui::textDim("%s", tr("Page").c_str());
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(cyui::dp(100));
+            ImGui::InputInt("##page", &slot.page);
+            const auto pages = page_count();
+            slot.page = std::clamp(slot.page, 1, pages > 0 ? pages : 1'000'000);
+            if (pages > 0) {
+                ImGui::SameLine();
+                cyui::textFaint("%s", format(tr("of {}"), {std::to_string(pages)}).c_str());
+            }
+        } else if (const auto pages = page_count(); pages > 0) {
+            ImGui::SameLine();
+            cyui::textFaint("%s", format(tr("{} pages"), {std::to_string(pages)}).c_str());
         }
     }
     if (analysis == ocr) {
@@ -456,10 +466,35 @@ void Workspace::case_column() {
             cyui::endProperties();
         }
         // Reports carry the digest of the snapshot they analysed.
+        bool changed = false;
         for (const auto& slot : slots) {
-            if (identity && identity->error.empty() && slot.report && slot.report->document.digest() != identity->sha256) {
-                cyui::callout(cyui::Tone::error, tr("The file changed after it was opened. Reports and the displayed digest disagree.").c_str());
-                break;
+            for (const auto& [page_key, result] : slot.results) {
+                changed |= identity && identity->error.empty() && result.report && result.report->document.digest() != identity->sha256;
+            }
+        }
+        if (changed) {
+            cyui::callout(cyui::Tone::error, tr("The file changed after it was opened. Reports and the displayed digest disagree.").c_str());
+        }
+    }
+    cyui::endCard();
+    cyui::space(10);
+
+    if (cyui::beginCard("##case", tr("Case").c_str())) {
+        cyui::textDim("%s", tr("Case reference").c_str());
+        cyui::textField("##reference", case_reference.data(), static_cast<int>(case_reference.size()), tr("For example a file number").c_str(), -1);
+        if (ImGui::IsItemDeactivatedAfterEdit()) save_case();
+        cyui::textDim("%s", tr("Analyst").c_str());
+        cyui::textField("##analyst", analyst.data(), static_cast<int>(analyst.size()), tr("Name shown in the report").c_str(), -1);
+        if (ImGui::IsItemDeactivatedAfterEdit()) save_preferences();
+        cyui::textDim("%s", tr("Notes").c_str());
+        ImGui::InputTextMultiline("##notes", notes.data(), notes.size(), {-1, cyui::dp(90)});
+        if (ImGui::IsItemEdited()) notes_dirty = true;
+        if (ImGui::IsItemDeactivatedAfterEdit()) save_case();
+        cyui::textFaint("%s", tr("Notes are kept for this document and included in the exported report.").c_str());
+        {
+            const cyui::ScopedDisabled nothing(!identity);
+            if (cyui::button(with_icon(cyui::icon::exportFile, tr("Export report")).c_str(), cyui::Variant::secondary, {-1, 0})) {
+                browse(Pick::report);
             }
         }
     }
@@ -491,11 +526,11 @@ void Workspace::case_column() {
                 }
             }
             ImGui::SameLine();
-            cyui::badge(tr(state_name(slot.state)).c_str(), state_tone(slot.state));
-            if (slot.state == SlotState::done && slot.report_page > 0 && (analysis == ocr || analysis == visual) &&
-                identity->format == DocumentFormat::pdf) {
+            const auto current = state(analysis);
+            cyui::badge(tr(state_name(current)).c_str(), state_tone(current));
+            if (paged(analysis) && completed_pages(analysis) > 0) {
                 ImGui::SameLine();
-                cyui::textFaint("%s", format(tr("page {}"), {std::to_string(slot.report_page)}).c_str());
+                cyui::textFaint("%s", format(tr("{} page(s) analysed"), {std::to_string(completed_pages(analysis))}).c_str());
             }
             ImGui::Indent(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x);
             {
@@ -506,7 +541,9 @@ void Workspace::case_column() {
             if (const auto missing = missing_requirement(analysis); slot.planned && !missing.empty()) {
                 cyui::textColoured(p.warning, "%s", missing.c_str());
             }
-            if (slot.state == SlotState::failed) cyui::textColoured(p.error, "%s", slot.error.c_str());
+            if (const auto* result = shown(analysis); result && result->state == SlotState::failed) {
+                cyui::textColoured(p.error, "%s", result->error.c_str());
+            }
             ImGui::Unindent(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x);
             cyui::space(6);
         }
@@ -549,13 +586,17 @@ void Workspace::findings_column() {
         findings_filter = findings_filter == static_cast<int>(*clicked) ? -1 : static_cast<int>(*clicked);
     }
 
+    bool completed = false;
     for (int analysis = 0; analysis < mode_count; ++analysis) {
-        const auto& slot = slots[static_cast<std::size_t>(analysis)];
-        if (slot.state != SlotState::failed) continue;
-        const cyui::ScopedID id(analysis);
-        cyui::callout(cyui::Tone::error, (tr(mode_info(analysis).name) + " : " + slot.error).c_str());
+        for (const auto& [page_key, result] : slots[static_cast<std::size_t>(analysis)].results) {
+            completed |= result.report != nullptr;
+            if (result.state != SlotState::failed) continue;
+            const cyui::ScopedID id(analysis * 100000 + page_key);
+            auto caption = tr(mode_info(analysis).name);
+            if (page_key > 0) caption += " · " + format(tr("page {}"), {std::to_string(page_key)});
+            cyui::callout(cyui::Tone::error, (caption + " : " + result.error).c_str());
+        }
     }
-    const auto completed = std::ranges::any_of(slots, [](const Slot& slot) { return slot.report != nullptr; });
     if (!completed) {
         if (busy()) {
             cyui::space(20);
@@ -630,10 +671,67 @@ void Workspace::overview() {
     ImGui::EndChild();
 }
 
+void Workspace::page_strip(int analysis) {
+    const auto pages = page_count();
+    if (pages <= 1) return;
+    const auto& p = cyui::palette();
+    const auto& items = current_findings();
+    auto& slot = slots[static_cast<std::size_t>(analysis)];
+    const auto height = ImGui::GetFrameHeight() * 0.8f;
+    const auto right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+    const auto spacing = cyui::dp(3);
+    const cyui::ScopedFont small(nullptr, 0.82f);
+    for (int number = 1; number <= std::min(pages, 400); ++number) {
+        const cyui::ScopedID id(number);
+        const auto caption = std::to_string(number);
+        const auto width = std::max(height, ImGui::CalcTextSize(caption.c_str()).x + cyui::dp(10));
+        if (number > 1) {
+            ImGui::SameLine(0, spacing);
+            if (ImGui::GetCursorScreenPos().x + width > right) ImGui::NewLine();
+        }
+        const auto at = ImGui::GetCursorScreenPos();
+        if (ImGui::InvisibleButton("##page-chip", {width, height})) slot.page = number;
+        const auto hovered = ImGui::IsItemHovered();
+        const auto found = slot.results.find(number);
+        ImU32 fill = p.bg3;
+        ImU32 ink = p.textDim;
+        std::string tip = format(tr("Page {}"), {caption});
+        if (found != slot.results.end()) {
+            const auto& result = found->second;
+            if (result.state == SlotState::queued || result.state == SlotState::running) {
+                fill = cyui::alpha(p.accent, 0.35f);
+                tip += " · " + tr("Queued");
+            } else if (result.state == SlotState::failed) {
+                fill = cyui::alpha(p.error, 0.45f);
+                tip += " · " + tr("Failed");
+            } else if (result.report) {
+                const auto worst = std::ranges::min_element(items, {}, [&](const Finding& item) {
+                    return item.mode == analysis && item.key == number ? static_cast<int>(item.severity) : 99;
+                });
+                const auto severity = worst != items.end() && worst->mode == analysis && worst->key == number ? worst->severity : Severity::ok;
+                fill = cyui::alpha(severity == Severity::high ? p.error : severity == Severity::medium ? p.warning :
+                    severity == Severity::low ? p.info : p.success, 0.45f);
+                ink = p.text;
+                tip += " · " + tr(severity == Severity::high || severity == Severity::medium ? "Points to examine" : "Done");
+            }
+        }
+        auto* draw = ImGui::GetWindowDrawList();
+        draw->AddRectFilled(at, {at.x + width, at.y + height}, hovered ? cyui::brighter(fill, 0.08f) : fill, cyui::dp(3));
+        if (slot.page == number) draw->AddRect(at, {at.x + width, at.y + height}, p.accent, cyui::dp(3), 0, cyui::dp(1.5f));
+        cyui::centredText(draw, at, {at.x + width, at.y + height}, ink, caption.c_str());
+        if (hovered) cyui::tooltip(tip.c_str());
+    }
+    if (pages > 400) cyui::textFaint("%s", format(tr("Pages after {} are reachable with the page field."), {"400"}).c_str());
+}
+
 void Workspace::analysis_page() {
     const auto& p = cyui::palette();
     const auto& info = mode_info(mode);
     auto& slot = slots[static_cast<std::size_t>(mode)];
+    const auto* result = shown(mode);
+    const auto* current_report = result ? result->report.get() : nullptr;
+    const auto current = state(mode);
+    const auto page_based = paged(mode);
 
     // Header: title, state and actions.
     if (cyui::iconsAvailable()) {
@@ -643,32 +741,42 @@ void Workspace::analysis_page() {
     }
     cyui::heading(tr(info.name).c_str(), 1);
     ImGui::SameLine();
-    cyui::badge(tr(state_name(slot.state)).c_str(), state_tone(slot.state));
+    cyui::badge(tr(state_name(current)).c_str(), state_tone(current));
     const auto can_run = available(mode) && !document.empty() && applicable(mode) && missing_requirement(mode).empty();
-    const auto run_label = with_icon(cyui::icon::refresh, tr(slot.report ? "Run again" : "Run")) + "###run-one";
+    const auto run_label = with_icon(cyui::icon::refresh, tr(current_report ? (page_based ? "Run this page again" : "Run again") :
+        (page_based ? "Run this page" : "Run"))) + "###run-one";
+    const auto all_label = with_icon(cyui::icon::viewAll, tr("Every page")) + "###run-all";
     const auto copy_label = with_icon(cyui::icon::copy, tr("Copy JSON summary")) + "###copy-json";
     const auto folder_label = with_icon(cyui::icon::folder, tr("Report folder")) + "###report-folder";
     const auto spacing = ImGui::GetStyle().ItemSpacing.x;
     auto width = cyui::buttonWidth(run_label.c_str());
-    if (slot.report) width += 2 * spacing + cyui::buttonWidth(copy_label.c_str()) + cyui::buttonWidth(folder_label.c_str());
+    if (page_based) width += spacing + cyui::buttonWidth(all_label.c_str());
+    if (current_report) width += 2 * spacing + cyui::buttonWidth(copy_label.c_str()) + cyui::buttonWidth(folder_label.c_str());
     ImGui::SameLine();
     cyui::alignRight(width);
     {
-        const cyui::ScopedDisabled blocked(!can_run || slot.state == SlotState::queued || slot.state == SlotState::running);
-        if (cyui::button(run_label.c_str(), slot.report ? cyui::Variant::secondary : cyui::Variant::primary)) run(mode);
+        const auto busy_here = result && (result->state == SlotState::queued || result->state == SlotState::running);
+        const cyui::ScopedDisabled blocked(!can_run || busy_here);
+        if (cyui::button(run_label.c_str(), current_report ? cyui::Variant::secondary : cyui::Variant::primary)) run(mode);
         cyui::tooltip("F5");
     }
-    if (slot.report) {
+    if (page_based) {
+        ImGui::SameLine();
+        const cyui::ScopedDisabled blocked(!can_run);
+        if (cyui::button(all_label.c_str())) run_all_pages(mode);
+        cyui::tooltip(tr("Analyzes every page of the document, one after another.").c_str());
+    }
+    if (current_report) {
         ImGui::SameLine();
         if (cyui::button(copy_label.c_str())) {
-            ImGui::SetClipboardText(slot.report->summary.c_str());
+            ImGui::SetClipboardText(current_report->summary.c_str());
             cyui::notify(tr("JSON summary copied to the clipboard.").c_str(), cyui::Tone::success, 2.5f);
         }
         ImGui::SameLine();
         {
-            const cyui::ScopedDisabled no_output(slot.output.empty());
-            if (cyui::button(folder_label.c_str())) open_location(path(slot.output.c_str()).parent_path());
-            if (!slot.output.empty()) cyui::tooltip(slot.output.c_str());
+            const cyui::ScopedDisabled no_output(result->output.empty());
+            if (cyui::button(folder_label.c_str())) open_location(path(result->output.c_str()).parent_path());
+            if (!result->output.empty()) cyui::tooltip(result->output.c_str());
         }
     }
     wrapped_dim(tr(info.description));
@@ -689,8 +797,8 @@ void Workspace::analysis_page() {
             format(tr("This analysis does not apply to {} files."), {format_name(*identity)}).c_str(), cyui::icon::info);
         return;
     }
-    // Page stepper for page-based analyses of a PDF.
-    if ((mode == ocr || mode == visual) && identity && identity->format == DocumentFormat::pdf) {
+    // Page selection for page-based analyses of a PDF.
+    if (page_based) {
         const auto pages = page_count();
         auto wanted = slot.page;
         ImGui::AlignTextToFramePadding();
@@ -704,21 +812,24 @@ void Workspace::analysis_page() {
         if (ImGui::IsItemDeactivatedAfterEdit()) wanted = typed;
         ImGui::SameLine(0, cyui::dp(2));
         if (cyui::iconButton(cyui::icon::chevronRight, tr("Next page").c_str())) ++wanted;
+        ImGui::SameLine();
         if (pages > 0) {
-            ImGui::SameLine();
             cyui::textFaint("%s", format(tr("of {}"), {std::to_string(pages)}).c_str());
-        } else {
             ImGui::SameLine();
+            cyui::textFaint("· %s", format(tr("{} page(s) analysed"), {std::to_string(completed_pages(mode))}).c_str());
+        } else {
             cyui::textFaint("%s", tr("(run the PDF structure analysis to know the page count)").c_str());
         }
         wanted = std::clamp(wanted, 1, pages > 0 ? pages : 1'000'000);
-        if (wanted != slot.page) {
-            slot.page = wanted;
-            if (can_run && slot.report_page != wanted) run(mode);
-        }
+        if (wanted != slot.page) slot.page = wanted;
+        page_strip(mode);
+        cyui::space(4);
+        result = shown(mode);
+        current_report = result ? result->report.get() : nullptr;
+        if (!result && can_run && !busy()) run(mode);
     }
     const auto missing = missing_requirement(mode);
-    if (!missing.empty() || (mode == ocr && !slot.report) || (!slot.report && (mode == signatures || mode == archive))) {
+    if (!missing.empty() || (!current_report && (mode == ocr || mode == signatures || mode == archive))) {
         if (cyui::beginCard("##options", tr("Options").c_str())) {
             analysis_options(mode, true);
             if (!missing.empty()) cyui::textColoured(p.warning, "%s", missing.c_str());
@@ -726,29 +837,42 @@ void Workspace::analysis_page() {
         cyui::endCard();
         cyui::space(6);
     }
-    if (slot.state == SlotState::failed) cyui::callout(cyui::Tone::error, slot.error.c_str());
-    if (slot.state == SlotState::queued || slot.state == SlotState::running) {
+    if (result && result->state == SlotState::failed) cyui::callout(cyui::Tone::error, result->error.c_str());
+    if (result && (result->state == SlotState::queued || result->state == SlotState::running)) {
         cyui::progressBar(-1, {-1, cyui::dp(4)});
-        cyui::textDim("%s", tr(slot.state == SlotState::queued ? "Waiting for the analyses in progress…" : "Analysis in progress…").c_str());
+        cyui::textDim("%s", tr(result->state == SlotState::queued ? "Waiting for the analyses in progress…" : "Analysis in progress…").c_str());
     }
-    if (slot.report) {
-        if (slot.state == SlotState::done && slot.report_page > 0 && slot.report_page != slot.page &&
-            (mode == ocr || mode == visual)) {
-            cyui::callout(cyui::Tone::info, format(tr("The report below shows page {}."), {std::to_string(slot.report_page)}).c_str());
+    if (current_report) {
+        if (mode == pdf) {
+            const auto report_caption = tr("Report");
+            const auto compare_caption = tr("Visual comparison of revisions");
+            const char* labels[]{report_caption.c_str(), compare_caption.c_str()};
+            auto view = comparison.active ? 1 : 0;
+            if (cyui::segmented("##pdf-mode", labels, 2, &view)) comparison.active = view == 1;
+            cyui::space(4);
         }
-        if (ImGui::BeginChild("##report", {0, 0})) report_view(mode);
+        if (ImGui::BeginChild("##report", {0, 0})) {
+            if (mode == pdf && comparison.active) compare_view();
+            else report_view(mode);
+        }
         ImGui::EndChild();
-    } else if (slot.state == SlotState::idle || slot.state == SlotState::cancelled) {
+    } else if (!result || result->state == SlotState::idle || result->state == SlotState::cancelled) {
         cyui::emptyState(tr("Not run yet").c_str(), tr("Run this analysis to see its report here.").c_str(), info.icon);
     }
 }
 
 void Workspace::report_view(int analysis) {
     using namespace cydoclab;
-    auto& slot = slots[static_cast<std::size_t>(analysis)];
+    auto* result = shown(analysis);
+    if (!result || !result->report) return;
+    auto& shown_report = displayed[static_cast<std::size_t>(analysis)];
+    if (shown_report != result->report.get()) {
+        reset_panel(analysis);
+        shown_report = result->report.get();
+    }
 #if defined(CYDOCLAB_UI_OCR) || defined(CYDOCLAB_UI_VISUAL)
-    ui::ScanPreview picture{ImTextureRef(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(slot.texture.get())))};
-    const auto* preview = slot.texture ? &picture : nullptr;
+    ui::ScanPreview picture{ImTextureRef(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(result->texture.get())))};
+    const auto* preview = result->texture ? &picture : nullptr;
 #endif
     std::visit([&]<typename T>(const T& value) {
         if constexpr (std::is_same_v<T, PdfReport>) {
@@ -758,6 +882,7 @@ void Workspace::report_view(int analysis) {
                 load_object(*request);
             }
         }
+        else if constexpr (std::is_same_v<T, MetadataReport>) ui::draw_metadata("metadata", value, metadata_state);
 #ifdef CYDOCLAB_UI_OFFICE
         else if constexpr (std::is_same_v<T, OfficeReport>) ui::draw_office("office", value, office_state);
 #endif
@@ -773,7 +898,7 @@ void Workspace::report_view(int analysis) {
 #ifdef CYDOCLAB_EIDAS_ARCHIVE_ENABLED
         else if constexpr (std::is_same_v<T, EidasArchiveReport>) ui::draw_archive("archive", value);
 #endif
-    }, slot.report->payload);
+    }, result->report->payload);
 }
 
 void Workspace::settings_page() {

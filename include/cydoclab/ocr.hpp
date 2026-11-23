@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cydoclab/findings.hpp>
 #include <cydoclab/ocr_export.hpp>
 #include <cydoclab/pdf_view.hpp>
 
@@ -90,5 +91,8 @@ struct PdfScanComparison {
 // Compares native PDF text with OCR of the image objects and the fully rendered page.
 [[nodiscard]] CYDOCLAB_OCR_EXPORT PdfScanComparison compare_pdf_scan(
     const Document& document, std::size_t page, const PdfScanOptions& options);
+
+// View 0 lists the text blocks; `item` is a block index.
+[[nodiscard]] CYDOCLAB_OCR_EXPORT std::vector<Finding> ocr_findings(const PdfScanComparison& report);
 
 } // namespace cydoclab

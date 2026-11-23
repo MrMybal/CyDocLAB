@@ -36,7 +36,7 @@ std::string summarize(const Request& request, const Report& report) {
     out << ",\"sha256\":";
     quoted(out, report.document.digest());
     out << ",\"bytes\":" << report.document.bytes().size() << ",\"mode\":";
-    constexpr const char* mode_names[]{"pdf", "office", "ocr", "visual", "signatures", "archive"};
+    constexpr const char* mode_names[]{"pdf", "office", "ocr", "visual", "signatures", "archive", "metadata"};
     quoted(out, mode_names[request.mode]);
     out << ",\"result\":{";
     std::visit([&]<typename T>(const T& value) {
@@ -58,6 +58,17 @@ std::string summarize(const Request& request, const Report& report) {
                 out << '}';
             }
             out << ']';
+        }
+        else if constexpr (std::is_same_v<T, MetadataReport>) {
+            out << "\"properties\":" << value.properties.size() << ",\"historyEvents\":" << value.history.size()
+                << ",\"complete\":" << (value.complete ? "true" : "false");
+            for (const auto& [key, text] : {std::pair{"title", &value.title}, std::pair{"author", &value.author},
+                                            std::pair{"lastAuthor", &value.last_author}, std::pair{"creatorTool", &value.creator_tool},
+                                            std::pair{"producer", &value.producer}, std::pair{"created", &value.created},
+                                            std::pair{"modified", &value.modified}}) {
+                out << ",\"" << key << "\":";
+                quoted(out, *text);
+            }
         }
 #ifdef CYDOCLAB_UI_OFFICE
         else if constexpr (std::is_same_v<T, OfficeReport>) {
@@ -102,7 +113,21 @@ std::string summarize(const Request& request, const Report& report) {
         }
 #endif
     }, report.payload);
-    out << "}}";
+    out << "},\"findings\":[";
+    bool comma = false;
+    for (const auto& finding : report_findings(report)) {
+        if (std::exchange(comma, true)) out << ',';
+        out << "{\"code\":";
+        quoted(out, finding.code);
+        out << ",\"severity\":";
+        quoted(out, finding_severity_name(finding.severity));
+        out << ",\"title\":";
+        quoted(out, finding_text(finding.title, finding.title_values));
+        out << ",\"detail\":";
+        quoted(out, finding_text(finding.detail, finding.detail_values));
+        out << '}';
+    }
+    out << "]}";
     return out.str();
 }
 
@@ -110,6 +135,22 @@ Analysis inspect(const Request& request, const cydoclab::Document& document) {
     using namespace cydoclab;
     switch (request.mode) {
     case pdf: return {inspect_pdf(document)};
+    case metadata: {
+        if (document.format() == DocumentFormat::zip || document.format() == DocumentFormat::ole_compound) {
+#ifdef CYDOCLAB_UI_OFFICE
+            const auto office = inspect_office(document);
+            MetadataReport result;
+            result.sha256 = document.digest();
+            result.format = document.format();
+            result.properties = office.properties;
+            assess_metadata(result);
+            return {std::move(result)};
+#else
+            throw Error(ErrorCode::unsupported, "Office properties require the Office module.");
+#endif
+        }
+        return {inspect_metadata(document)};
+    }
 #ifdef CYDOCLAB_UI_OFFICE
     case office: return {inspect_office(document)};
 #endif
@@ -161,10 +202,34 @@ std::filesystem::path path(const char* utf8) {
 
 void set_error(const char* error) { last_error = error; }
 
+std::vector<cydoclab::Finding> report_findings(const Report& report) {
+    using namespace cydoclab;
+    return std::visit([&]<typename T>(const T& value) -> std::vector<Finding> {
+        if constexpr (std::is_same_v<T, PdfReport>) return pdf_findings(value);
+        else if constexpr (std::is_same_v<T, MetadataReport>) return metadata_findings(value);
+#ifdef CYDOCLAB_UI_OFFICE
+        else if constexpr (std::is_same_v<T, OfficeReport>) return office_findings(value);
+#endif
+#ifdef CYDOCLAB_UI_OCR
+        else if constexpr (std::is_same_v<T, PdfScanComparison>) return ocr_findings(value);
+#endif
+#ifdef CYDOCLAB_UI_VISUAL
+        else if constexpr (std::is_same_v<T, VisualScanReport>) return visual_findings(value);
+#endif
+#ifdef CYDOCLAB_UI_SIGNATURES
+        else if constexpr (std::is_same_v<T, PdfSignatureReport>) return signature_findings(value);
+#endif
+#ifdef CYDOCLAB_EIDAS_ARCHIVE_ENABLED
+        else if constexpr (std::is_same_v<T, EidasArchiveReport>) return archive_findings(value);
+#endif
+        else return {};
+    }, report.payload);
+}
+
 } // namespace app
 
 int cdl_features() {
-    int features = 1 << app::pdf;
+    int features = (1 << app::pdf) | (1 << app::metadata);
 #ifdef CYDOCLAB_UI_OFFICE
     features |= 1 << app::office;
 #endif

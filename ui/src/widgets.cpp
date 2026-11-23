@@ -119,8 +119,12 @@ void split_impl(const char* id, float weight, const std::function<void()>& first
     const auto inner = height - 2 * ImGui::GetStyle().CellPadding.y - 1;
     ImGui::TableNextRow(ImGuiTableRowFlags_None, inner);
     ImGui::TableNextColumn();
-    if (ImGui::BeginChild("##first", {0, inner})) first();
-    ImGui::EndChild();
+    {
+        // The same top padding as the second pane keeps both panes aligned.
+        const cyui::ScopedVar padding(ImGuiStyleVar_WindowPadding, cyui::dp(0, 4));
+        if (ImGui::BeginChild("##first", {0, inner}, ImGuiChildFlags_AlwaysUseWindowPadding)) first();
+        ImGui::EndChild();
+    }
     ImGui::TableNextColumn();
     {
         const cyui::ScopedVar padding(ImGuiStyleVar_WindowPadding, cyui::dp(10, 4));
@@ -336,6 +340,13 @@ ImU32 tone_colour(cyui::Tone tone) {
 
 void copy_button(const char* id, std::string_view value) { detail::copy_button_impl(id, value); }
 void set_panel_titles(bool visible) { detail::panel_titles = visible; }
+
+#if defined(CYDOCLAB_UI_OCR) || defined(CYDOCLAB_UI_VISUAL)
+std::optional<std::size_t> draw_raster(const char* id, const ScanPreview* preview, std::size_t width, std::size_t height,
+                                       ScanViewState& view, std::span<const RasterOverlay> overlays) {
+    return detail::scan_viewer(id, preview, width, height, view, overlays).clicked;
+}
+#endif
 std::string format_size(std::uint64_t bytes) { return detail::size_text_impl(bytes); }
 
 void split_panes(const char* id, float weight, const std::function<void()>& first, const std::function<void()>& second) {

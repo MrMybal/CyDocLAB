@@ -8,7 +8,7 @@ if(NOT TARGET CyDocLab::cydoclab)
 endif()
 
 # Keep one copy of ImGui and its backend in the host process.
-add_library(cydoclab_ui STATIC src/panels.cpp src/widgets.cpp)
+add_library(cydoclab_ui STATIC src/panels.cpp src/widgets.cpp src/metadata.cpp)
 add_library(CyDocLab::ui ALIAS cydoclab_ui)
 set_property(SOURCE src/panels.cpp APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/translations.inc")
 target_include_directories(cydoclab_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
