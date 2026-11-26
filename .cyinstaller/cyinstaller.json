@@ -1,0 +1,45 @@
+{
+  "$schema": "https://raw.githubusercontent.com/MrMybal/CyInstaller/main/schema/cyinstaller.schema.json",
+  "schema_version": 1,
+  "app": {
+    "id": "mrmybal.cydoclab",
+    "name": "CyDocLab",
+    "publisher": "CyberAlien",
+    "description": {
+      "en": "Static document forensics",
+      "fr": "Analyse forensique de documents"
+    }
+  },
+  "source": { "github": "MrMybal/CyDocLAB" },
+  "platforms": {
+    "windows": { "archs": ["x64"], "main_executable": "CyDocLab.exe" }
+  },
+  "install": {
+    "scopes": ["user"],
+    "default_scope": "user",
+    "default_dir": { "user": "{programs}/CyDocLab" }
+  },
+  "paths": {
+    "config": "{localappdata}/CyberAlien/CyDocLab/data/settings",
+    "data": "{localappdata}/CyberAlien/CyDocLab/data",
+    "logs": "{localappdata}/CyberAlien/CyDocLab/data/logs"
+  },
+  "prerequisites": [
+    { "id": "vcredist-2015-2022", "arch": "x64", "min_version": "14.40" }
+  ],
+  "integration": {
+    "shortcuts": [
+      { "location": "start_menu", "name": "{app.name}", "target": "{install_dir}/CyDocLab.exe" }
+    ]
+  },
+  "processes": { "close_strategy": "graceful" },
+  "update": {
+    "channels": ["stable"],
+    "check_interval_hours": 24,
+    "auto_download": false,
+    "confirm_startup": true
+  },
+  "signing": {
+    "publisher_key": "ed25519:Pdphk6IqHwhEZ8Ef+dcX2cCR1eveoby/qxFXfLqMsg0="
+  }
+}

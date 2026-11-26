@@ -62,11 +62,12 @@ void capture_view(Workspace& workspace) {
 
 } // namespace
 
-int render(const char* settings, const char* initial, const char* capture, Submit submit, Poll poll, Cancel cancel) {
+int render(const char* settings, const char* root, const char* initial, const char* capture,
+    const char* updated_from, Submit submit, Poll poll, Cancel cancel, Ready ready, Update update) {
     const bool smoke = capture && *capture;
     Platform platform;
     platform.start(smoke);
-    Workspace workspace{platform, submit, poll, cancel, path(settings)};
+    Workspace workspace{platform, submit, poll, cancel, path(settings), path(root), update};
     register_translations();
     cydoclab::ui::set_panel_titles(false);
     const auto ini = workspace.settings / "imgui.ini";
@@ -83,14 +84,23 @@ int render(const char* settings, const char* initial, const char* capture, Submi
     cyui::setLocale(workspace.preferences.locale.c_str());
     ImGui::GetStyle().FontScaleMain = workspace.preferences.scale;
     if (initial && *initial) workspace.open_document(initial);
+    if (updated_from && *updated_from) {
+        cyui::notify(format(tr("Updated from {}."), {updated_from}).c_str(), cyui::Tone::success, 5);
+    }
 
     const auto deadline = SDL_GetTicks() + 60000;
     int frames = 0, settled = 0;
+    bool ready_sent = false;
+    auto last_update = UpdateState::idle;
     while (true) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
-            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) return 0;
+            if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+                if (!workspace.notes_dirty || workspace.save_case()) return 0;
+                cyui::notify(workspace.error.c_str(), cyui::Tone::error, 6);
+                continue;
+            }
             if (event.type == SDL_EVENT_DROP_FILE && event.drop.data) workspace.open_document(event.drop.data);
             if (event.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED) {
                 const auto scale = SDL_GetWindowDisplayScale(platform.window);
@@ -99,6 +109,10 @@ int render(const char* settings, const char* initial, const char* capture, Submi
             }
         }
         workspace.tick();
+        const auto update_state = static_cast<UpdateState>(update(0, workspace.preferences.locale.c_str()));
+        if (update_state == UpdateState::available && last_update != update_state)
+            cyui::notify(tr("An update is available. Open Settings to view it.").c_str(), cyui::Tone::info, 6);
+        last_update = update_state;
         ImGui_ImplSDLRenderer3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
@@ -141,16 +155,21 @@ int render(const char* settings, const char* initial, const char* capture, Submi
             if (SDL_GetTicks() > deadline) throw std::runtime_error("The analyses did not finish during the desktop check.");
         }
         SDL_RenderPresent(platform.renderer);
+        if (!ready_sent) {
+            ready();
+            ready_sent = true;
+        }
         SDL_Delay(smoke ? 10u : 1u);
     }
 }
 
 } // namespace app
 
-int cdl_desktop(const char* settings, const char* initial_path, const char* capture,
-    app::Submit submit, app::Poll poll, app::Cancel cancel) {
+int cdl_desktop(const char* settings, const char* root, const char* initial_path, const char* capture,
+    const char* updated_from, app::Submit submit, app::Poll poll, app::Cancel cancel,
+    app::Ready ready, app::Update update) {
     try {
-        return app::render(settings, initial_path, capture, submit, poll, cancel);
+        return app::render(settings, root, initial_path, capture, updated_from, submit, poll, cancel, ready, update);
     } catch (const std::exception& error) {
         app::set_error(error.what());
         return 1;

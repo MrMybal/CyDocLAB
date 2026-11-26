@@ -172,6 +172,15 @@ constexpr std::pair<const char*, const char*> french[]{
     {"Run this analysis to see its report here.", "Lancez cette analyse pour afficher son rapport ici."},
 
     // Settings and log.
+    {"Updates", "Mises à jour"},
+    {"Check for updates", "Rechercher des mises à jour"},
+    {"Checking for updates…", "Recherche de mises à jour…"},
+    {"An update is available.", "Une mise à jour est disponible."},
+    {"An update is available. Open Settings to view it.", "Une mise à jour est disponible dans les paramètres."},
+    {"Updated from {}.", "Mise à jour effectuée depuis la version {}."},
+    {"The update check failed. See the log for details.", "La recherche de mise à jour a échoué. Consultez le journal."},
+    {"Repair this installation with the CyDocLab setup.", "Réparez cette installation avec le programme d’installation de CyDocLab."},
+    {"The CyInstaller window is open.", "La fenêtre CyInstaller est ouverte."},
     {"Appearance", "Apparence"},
     {"Language", "Langue"},
     {"Theme", "Thème"},

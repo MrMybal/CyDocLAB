@@ -10,11 +10,12 @@ import sys
 from cytools_core import CyToolError
 from cytools_core.transports.api import LocalClient
 
-from native import MODES, Cancel, Poll, Submit, library, text
+from installer import ROOT, Installer
+from native import MODES, Cancel, Poll, Ready, Submit, Update, library, text
 from tool import DATA, create_runtime
 
 
-def run(initial_path="", capture=""):
+def run(initial_path, capture, updated_from, installer):
     dll = library()
     retained = {}
     settings = DATA / "settings"
@@ -105,7 +106,9 @@ def run(initial_path="", capture=""):
 
         try:
             status = dll.cdl_desktop(
-                str(settings).encode("utf-8"), initial_path.encode("utf-8"), capture.encode("utf-8"), submit, poll, cancel
+                str(settings).encode("utf-8"), str(ROOT).encode("utf-8"), initial_path.encode("utf-8"),
+                capture.encode("utf-8"), updated_from.encode("utf-8"),
+                submit, poll, cancel, Ready(installer.ready), Update(installer.status),
             )
             if status != 0:
                 raise RuntimeError(text(dll.cdl_error()))
@@ -127,6 +130,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("file", nargs="?", default="")
     parser.add_argument("--capture", default="", help="Save a desktop smoke-test image and exit.")
+    parser.add_argument("--cy-updated-from", default="", help=argparse.SUPPRESS)
     args = parser.parse_args()
     logs = DATA / "logs"
     logs.mkdir(parents=True, exist_ok=True)
@@ -134,7 +138,12 @@ def main():
     logging.basicConfig(handlers=[RotatingFileHandler(log, maxBytes=2 * 1024**2, backupCount=3, encoding="utf-8")],
                         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
-        run(args.file, args.capture)
+        installer = Installer(automatic=not args.capture)
+        if not installer.startup():
+            return 0
+        if args.cy_updated_from:
+            logging.info("CyInstaller relaunched the application after updating from %s", args.cy_updated_from)
+        run(args.file, args.capture, args.cy_updated_from, installer)
     except Exception as error:
         logging.exception("CyDocLab could not run")
         if os.name == "nt" and sys.stderr is None:

@@ -183,22 +183,28 @@ void Workspace::load_case() {
     }
 }
 
-void Workspace::save_case() {
-    notes_dirty = false;
-    if (!identity || identity->sha256.empty()) return;
+bool Workspace::save_case() {
+    if (!identity || identity->sha256.empty()) {
+        notes_dirty = false;
+        return true;
+    }
     const auto folder = settings.parent_path() / "cases";
-    std::error_code ignored;
-    std::filesystem::create_directories(folder, ignored);
+    std::error_code failure;
+    std::filesystem::create_directories(folder, failure);
     const auto file = folder / (identity->sha256 + ".txt");
     if (!case_reference[0] && !notes[0]) {
-        std::filesystem::remove(file, ignored);
-        return;
+        std::filesystem::remove(file, failure);
+    } else if (!failure) {
+        std::string reference = case_reference.data();
+        std::ranges::replace(reference, '\n', ' ');
+        std::ofstream output(file, std::ios::trunc | std::ios::binary);
+        output << "document=" << identity->name << "\nreference=" << reference << "\nnotes:\n" << notes.data();
+        output.close();
+        if (!output) failure = std::make_error_code(std::errc::io_error);
     }
-    std::string reference = case_reference.data();
-    std::ranges::replace(reference, '\n', ' ');
-    std::ofstream output(file, std::ios::trunc | std::ios::binary);
-    output << "document=" << identity->name << "\nreference=" << reference << "\nnotes:\n" << notes.data();
-    if (!output) error = tr("The case notes could not be saved.");
+    notes_dirty = static_cast<bool>(failure);
+    if (notes_dirty) error = tr("The case notes could not be saved.");
+    return !notes_dirty;
 }
 
 void Workspace::reset_panel(int analysis) {

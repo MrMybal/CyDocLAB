@@ -970,12 +970,30 @@ void Workspace::settings_page() {
     if (cyui::beginCard("##data", tr("Data").c_str())) {
         wrapped_dim(tr("Each analysis works on a private copy of the document. Reports and copies are kept in the job folder."));
         cyui::space(4);
-        if (cyui::button(with_icon(cyui::icon::folder, tr("Open the job folder")).c_str())) open_location(root() / "data" / "jobs");
+        if (cyui::button(with_icon(cyui::icon::folder, tr("Open the job folder")).c_str())) open_location(settings.parent_path() / "jobs");
         ImGui::SameLine();
         if (cyui::button(with_icon(cyui::icon::folder, tr("Open the settings folder")).c_str())) open_location(settings);
     }
     cyui::endCard();
     cyui::space(10);
+    auto update_state = static_cast<UpdateState>(update(0, preferences.locale.c_str()));
+    if (update_state != UpdateState::portable) {
+        if (cyui::beginCard("##updates", tr("Updates").c_str())) {
+            const bool disabled = update_state == UpdateState::checking || update_state == UpdateState::repair ||
+                                  update_state == UpdateState::window_open;
+            ImGui::BeginDisabled(disabled);
+            if (cyui::button(tr("Check for updates").c_str()))
+                update_state = static_cast<UpdateState>(update(1, preferences.locale.c_str()));
+            ImGui::EndDisabled();
+            if (update_state == UpdateState::checking) wrapped_dim(tr("Checking for updates…"));
+            if (update_state == UpdateState::available) wrapped_dim(tr("An update is available."));
+            if (update_state == UpdateState::failed) wrapped_dim(tr("The update check failed. See the log for details."));
+            if (update_state == UpdateState::repair) wrapped_dim(tr("Repair this installation with the CyDocLab setup."));
+            if (update_state == UpdateState::window_open) wrapped_dim(tr("The CyInstaller window is open."));
+        }
+        cyui::endCard();
+        cyui::space(10);
+    }
     if (cyui::beginCard("##about", tr("About").c_str())) {
         ImGui::TextUnformatted("CyDocLab 0.1.0");
         wrapped_dim(tr("Static document forensics with the CyDocLab C++20 engine."));

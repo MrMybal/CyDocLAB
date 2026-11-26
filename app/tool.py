@@ -1,15 +1,17 @@
 """CyToolsCore operation for the C++ analysis engine."""
 import json
 from pathlib import Path
+import sys
 
 from cytools_core import CyToolError, Runtime, load_manifest
 from cytools_core.communication import register_operations
 from cytools_core.transports.cli import run_cli
 
+from installer import data_directory, managed_installation
 from native import MODES, Request, library, text
 
 APP = Path(__file__).resolve().parent
-DATA = APP.parent / "data"
+DATA = data_directory()
 
 
 def create_runtime(data_dir, *, retain=None, **options):
@@ -66,4 +68,7 @@ def create_runtime(data_dir, *, retain=None, **options):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run_cli(create_runtime))
+    arguments = sys.argv[1:]
+    if managed_installation() and "--data-dir" not in arguments:
+        arguments = ["--data-dir", str(DATA / "jobs"), *arguments]
+    raise SystemExit(run_cli(create_runtime, arguments))

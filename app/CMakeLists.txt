@@ -34,7 +34,7 @@ endif()
 set(bundle "${CMAKE_BINARY_DIR}/standalone")
 set_target_properties(cydoclab_desktop PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${bundle}/app/$<0:>" LIBRARY_OUTPUT_DIRECTORY "${bundle}/app/$<0:>")
-set(payload desktop.py tool.py native.py CyTool.json)
+set(payload desktop.py installer.py tool.py native.py CyTool.json)
 add_custom_target(cydoclab_app_payload ALL
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${bundle}/app"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different ${payload} "${bundle}/app"

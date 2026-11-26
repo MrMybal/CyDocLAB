@@ -11,8 +11,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR arguments, int) {
     if (length == 0 || length >= std::size(executable)) return 1;
     const std::wstring location(executable, length);
     const auto root = location.substr(0, location.find_last_of(L"\\/"));
-    const auto python = root + L"\\runtime\\python\\Scripts\\pythonw.exe";
-    auto command = L"\"" + python + L"\" \"" + root + L"\\app\\desktop.py\" " + arguments;
+    auto python = root + L"\\runtime\\python\\pythonw.exe";
+    if (GetFileAttributesW(python.c_str()) == INVALID_FILE_ATTRIBUTES)
+        python = root + L"\\runtime\\python\\Scripts\\pythonw.exe";
+    auto command = L"\"" + python + L"\" -B \"" + root + L"\\app\\desktop.py\" " + arguments;
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};

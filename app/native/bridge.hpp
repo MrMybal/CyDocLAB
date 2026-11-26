@@ -73,6 +73,9 @@ struct JobUpdate {
 using Submit = const char* (*)(const Request*);
 using Poll = void (*)(JobUpdate*);
 using Cancel = void (*)();
+using Ready = void (*)();
+enum class UpdateState { portable, idle, checking, available, failed, repair, window_open };
+using Update = int (*)(int requested, const char* locale);
 
 std::filesystem::path path(const char* utf8);
 void set_error(const char* error);
@@ -86,5 +89,6 @@ CDL_EXPORT const char* cdl_error();
 CDL_EXPORT app::Report* cdl_analyze(const app::Request* request);
 CDL_EXPORT const char* cdl_summary(const app::Report* report);
 CDL_EXPORT void cdl_release(app::Report* report);
-CDL_EXPORT int cdl_desktop(const char* settings, const char* initial_path, const char* capture,
-    app::Submit submit, app::Poll poll, app::Cancel cancel);
+CDL_EXPORT int cdl_desktop(const char* settings, const char* root, const char* initial_path,
+    const char* capture, const char* updated_from, app::Submit submit, app::Poll poll,
+    app::Cancel cancel, app::Ready ready, app::Update update);

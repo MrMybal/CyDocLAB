@@ -184,6 +184,8 @@ struct Workspace {
     Poll poll;
     Cancel cancel;
     std::filesystem::path settings;
+    std::filesystem::path installation;
+    Update update;
     Preferences preferences;
 
     // The current case.
@@ -249,7 +251,7 @@ struct Workspace {
     void load_preferences();
     void save_preferences();
     void load_case();
-    void save_case();
+    bool save_case();
     void open_document(const std::string& path);
     void close_document();
     void browse(Pick target);
@@ -276,7 +278,7 @@ struct Workspace {
     void reset_panel(int analysis);
     void load_object(const cydoclab::ui::PdfObjectRequest& request);
     const std::vector<Finding>& current_findings();
-    std::filesystem::path root() const { return settings.parent_path().parent_path(); }
+    const std::filesystem::path& root() const { return installation; }
 
     // Revision comparison (compare.cpp).
     void compare_tick();
@@ -306,7 +308,5 @@ struct Workspace {
 
 std::vector<Finding> collect_findings(const Workspace& workspace);
 std::string utf8(const std::filesystem::path& value);
-
-int render(const char* settings, const char* initial, const char* capture, Submit submit, Poll poll, Cancel cancel);
 
 } // namespace app

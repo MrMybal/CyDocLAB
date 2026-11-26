@@ -24,6 +24,8 @@ class JobUpdate(c.Structure):
 Submit = c.CFUNCTYPE(c.c_void_p, c.POINTER(Request))
 Poll = c.CFUNCTYPE(None, c.POINTER(JobUpdate))
 Cancel = c.CFUNCTYPE(None)
+Ready = c.CFUNCTYPE(None)
+Update = c.CFUNCTYPE(c.c_int, c.c_int, c.c_char_p)
 
 
 def text(value):
@@ -46,6 +48,9 @@ def library():
     dll.cdl_analyze.argtypes, dll.cdl_analyze.restype = [c.POINTER(Request)], c.c_void_p
     dll.cdl_summary.argtypes, dll.cdl_summary.restype = [c.c_void_p], c.c_char_p
     dll.cdl_release.argtypes, dll.cdl_release.restype = [c.c_void_p], None
-    dll.cdl_desktop.argtypes = [c.c_char_p, c.c_char_p, c.c_char_p, Submit, Poll, Cancel]
+    dll.cdl_desktop.argtypes = [
+        c.c_char_p, c.c_char_p, c.c_char_p, c.c_char_p, c.c_char_p,
+        Submit, Poll, Cancel, Ready, Update,
+    ]
     dll.cdl_desktop.restype = c.c_int
     return dll
