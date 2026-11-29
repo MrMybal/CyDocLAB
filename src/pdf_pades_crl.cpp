@@ -64,7 +64,8 @@ bool distribution_names_match(DIST_POINT_NAME* idp, DIST_POINT_NAME* dp, const G
                               const X509_NAME* crl_issuer, const X509_NAME* certificate_issuer) {
     if (!idp) return true;
     const auto relative = [](DIST_POINT_NAME* point, const X509_NAME* base) {
-        auto name = own<DIST_POINT_NAME_free>(point && point->type == 1 ? DIST_POINT_NAME_dup(point) : nullptr);
+        auto name = own<DIST_POINT_NAME_free>(point && point->type == 1
+            ? static_cast<DIST_POINT_NAME*>(ASN1_item_dup(ASN1_ITEM_rptr(DIST_POINT_NAME), point)) : nullptr);
         if (name && (!base || DIST_POINT_set_dpname(name.get(), base) != 1)) name.reset();
         return name;
     };

@@ -1,21 +1,27 @@
 ---
 id: desktop
 title: Application de bureau
-description: Ouvrir un document, lancer les analyses et examiner les constats.
+description: Ouvrir un fichier, examiner les constats, configurer l’OCR et enregistrer un rapport.
 section: Découvrir
+parent: overview
 order: 1
-sourceRevision: 2
+sourceRevision: 4
+previous: overview
+next: quickstart#first-review
+kind: guide
 ---
+
+Cette page décrit les commandes du bureau. Pour un premier essai guidé, suivez [votre première investigation](doc:quickstart#first-review).
 
 ## Analyser un fichier {#run}
 
-1. Ouvrez `CyDocLab.exe` dans le build Windows. Conservez le dossier `app/` et le runtime Python privé à côté.
-2. Déposez un fichier dans la fenêtre, cliquez sur la zone de dépôt ou utilisez **Ouvrir…** (`Ctrl+O`). La page d’accueil liste les documents récents.
-3. CyDocLab lit le fichier, calcule son SHA-256 et sélectionne les analyses adaptées à son format. Avec **Lancer à l’ouverture**, elles démarrent aussitôt. Sinon, vérifiez la liste dans la **Vue d’ensemble** et utilisez **Lancer les analyses** (`F5`).
-4. Les analyses s’exécutent l’une après l’autre. La barre d’état indique l’analyse en cours et **Annuler** arrête la file.
-5. Examinez les **Constats** de la **Vue d’ensemble**. Chaque ligne indique une priorité, son analyse et une courte explication. Sélectionnez une ligne pour ouvrir l’analyse sur l’élément concerné.
+1. Ouvrez `CyDocLab.exe` sous Windows ou `CyDocLab.sh` dans une compilation Linux. Conservez `app/` et le runtime Python privé avec le lanceur.
+2. Déposez un fichier dans la fenêtre, cliquez sur la zone de dépôt ou utilisez **Ouvrir…** (`Ctrl+O`). L’accueil liste aussi les documents récents.
+3. Vérifiez le nom, le format et le SHA-256 dans la **Vue d’ensemble**. CyDocLab sélectionne les analyses adaptées au format. Avec **Lancer à l’ouverture**, elles démarrent aussitôt ; sinon, vérifiez la sélection et choisissez **Lancer les analyses** (`F5`).
+4. Suivez la barre d’état pendant l’exécution des analyses, l’une après l’autre. **Annuler** arrête la file ; une annulation pendant un appel natif prend effet à la fin de cet appel.
+5. Examinez les **Constats**. Sélectionnez une ligne pour ouvrir l’analyse sur l’élément correspondant.
 
-CyToolsCore importe une copie privée du fichier dans chaque job. La session de bureau stocke chaque résumé JSON sous `data/jobs`. Une annulation demandée pendant un appel natif prend effet à la fin de l’appel.
+Chaque job CyToolsCore importe une copie privée de l’entrée et conserve son résumé JSON dans le sous-dossier `jobs/` du répertoire de données actif. Les compilations portables utilisent normalement `data/jobs`. Les installations utilisent leur répertoire de données utilisateur ; **Paramètres → Ouvrir le dossier des jobs** ouvre l’emplacement réel.
 
 ## Lire les constats {#findings}
 
@@ -27,23 +33,52 @@ Les priorités ordonnent l’examen. Ce ne sont pas des verdicts.
 | Moyenne | Mises à jour incrémentales, objets incorporés, liens signalés, zones répétées d’un scan, signature non vérifiable. |
 | Faible | Liens, blocs OCR non concluants, couverture incomplète, condensats obsolètes. |
 | Info | Diagnostics de l’analyseur, chiffrement, confiance non vérifiée. |
-| Conforme | Contrôles réussis, par exemple une signature qui couvre tout le fichier. |
+| Conforme | Contrôles réussis, par exemple une signature couvrant tout le fichier. |
 
-Cliquez sur une tuile de priorité pour n’afficher que cette priorité. Le champ de filtre cherche dans les titres et les détails.
+Cliquez sur une tuile de priorité pour filtrer cette priorité. Le champ de filtre cherche dans les titres et les détails. Effacez les deux filtres avant de conclure à l’absence de constats. Vérifiez aussi l’état de l’analyse et sa couverture.
 
 ## Vues d’analyse {#views}
 
-Chaque analyse a sa page dans la barre latérale. Un badge indique le nombre de points à examiner, `OK` s’il n’y en a aucun, `…` pendant l’attente ou l’exécution et `!` après un échec. Un tiret signale une analyse qui ne s’applique pas au format ouvert.
+Chaque analyse a sa page dans la barre latérale. Un badge indique le nombre de points à examiner, `OK` s’il n’y en a aucun, `…` pendant l’attente ou l’exécution et `!` après un échec. Un tiret signale une analyse inadaptée au format courant. Un module absent de la compilation ne peut pas s’exécuter.
 
-- **Structure PDF** liste les indicateurs, les révisions, les objets, les polices et les diagnostics. Sélectionnez un élément pour afficher la syntaxe de l’objet dans le volet de détail.
-- **Inspection Office** liste les macros, les objets incorporés et les références externes, avec l’explication de chaque indicateur.
-- **Comparaison OCR** et **Inspection du scan** affichent la page à côté des constats. Utilisez la molette pour zoomer, glissez pour vous déplacer et double-cliquez pour ajuster. Sélectionnez un constat dans la liste ou sur l’image pour le cadrer. Le sélecteur de page analyse une autre page.
-- **Signatures PDF** résume chaque signature, puis détaille ses signataires, les changements après signature, les horodatages et les preuves de validation à long terme.
+- **Structure PDF** liste les indicateurs, les révisions, les objets, les polices et les diagnostics. Sélectionnez un élément pour examiner sa syntaxe. Voir [la structure PDF](doc:analysis#pdf).
+- **Inspection Office** liste les macros, les objets incorporés et les références externes. Les cibles sont examinées statiquement. Voir [Office](doc:analysis#office).
+- **Comparaison OCR** et **Inspection du scan** affichent la page à côté des constats. Utilisez la molette pour zoomer, glissez pour vous déplacer et double-cliquez pour ajuster. Sélectionnez un constat dans la liste ou l’image pour le cadrer. Choisissez une page ou **Toutes les pages** dans les options. Voir [le tutoriel sur les scans](doc:quickstart#scan-review).
+- **Signatures PDF** distingue signataires, périmètre signé, changements, horodatages et preuves à long terme. Voir [les contrôles des signatures](doc:trust#signatures).
 
 **Relancer**, **Copier le résumé JSON** et **Dossier du rapport** agissent sur l’analyse affichée.
 
 ## Options et diagnostic {#options}
 
-**Paramètres** règle la langue, le thème et la taille du texte, et conserve les options d’analyse par défaut : dossier et langues Tesseract pour l’OCR, ancres de confiance PEM pour les signatures et empreinte du signataire LOTL historique pour les archives ASiC-E. L’anglais est la langue initiale et le français est disponible immédiatement. Ouvrez le **Journal de l’application** pour consulter les erreurs locales. Le build doit inclure le module correspondant et ses dépendances. Le document original reste à son emplacement d’origine.
+**Paramètres** règle la langue, le thème, la taille du texte et les options d’analyse par défaut. L’anglais est la langue initiale et le français est disponible. Les signatures acceptent des ancres de confiance PEM ; les archives ASiC-E acceptent une empreinte du signataire LOTL historique obtenue indépendamment.
 
-Le point d’entrée en ligne de commande est `app/tool.py` dans le même runtime privé. Pour une analyse lancée en CLI, utilisez l’option CyToolsCore `--export-dir` afin de conserver l’export du job hors de sa session temporaire.
+Pour l’OCR, renseignez les langues Tesseract, par exemple `fra+eng`, puis choisissez une source :
+
+| Source | Configuration |
+| --- | --- |
+| Fichiers de langue locaux | Sélectionnez le dossier contenant les fichiers `fra.traineddata` et `eng.traineddata` correspondants. |
+| Modèles CyModelHub partagés | Activez **Utiliser CyModelHub pour l’OCR**, puis **Charger le catalogue CyModelHub**. **Automatique par langue** résout chaque langue demandée ; une entrée sélectionnée limite la résolution à ce paquet. |
+
+Les modèles partagés doivent être disponibles et vérifiés dans CyModelHub, utiliser le format `traineddata` et déclarer chaque fichier de langue à la racine du paquet. CyDocLab les lit à leurs emplacements partagés. Préparez les modèles absents ou ambigus dans CyModelHub, ou revenez aux fichiers locaux. Voir [le dépannage OCR](doc:troubleshooting#ocr).
+
+Ouvrez le **Journal de l’application** pour les erreurs locales et le [dépannage](doc:troubleshooting) pour les vérifications par symptôme. Le point d’entrée en ligne de commande est `app/tool.py` dans le même runtime privé. Une analyse CLI nécessite l’option CyToolsCore `--export-dir` pour conserver le job hors de la session temporaire.
+
+## Conserver les notes et exporter {#reports}
+
+Dans la **Vue d’ensemble**, renseignez la référence du dossier, l’analyste et les notes. Les notes sont conservées pour ce document et incluses dans **Exporter le rapport**. Enregistrez le rapport HTML à l’emplacement choisi après la fin des analyses nécessaires.
+
+Le rapport exporté contient les résultats courants et les illustrations de pages disponibles. Il n’exécute pas les analyses manquantes. Conservez les résumés JSON si vous avez besoin de données structurées et notez les questions de couverture ou de confiance non résolues. Si l’empreinte affichée et celle d’une analyse diffèrent, rouvrez le document et relancez les analyses concernées avant l’export.
+
+## Installer et mettre à jour {#updates}
+
+La version 0.1.2 propose un setup hors ligne Windows x64, des installateurs Linux x64 .run et .deb, et une archive portable complète pour chaque système. Linux cible Ubuntu 24.04 (glibc 2.39+). Le .deb installe le programme pour la machine ; ses réglages et rapports restent dans le dossier XDG de chaque utilisateur. Il n'ajoute aucun dépôt APT éditeur.
+
+**Paramètres → Rechercher des mises à jour** ouvre le moteur CyInstaller de cette installation ou de ce dossier portable. Il prépare les fichiers, demande la fermeture normale de l'application, puis applique la mise à jour et la relance. Les notes sont enregistrées à la fermeture normale. Conservez tout le dossier portable, dont data/ et _cyinstall/, et déplacez-le uniquement quand l'application et l'updater sont fermés.
+
+Cette release choisit explicitement le mode GitHub : dépôt configuré, HTTPS et empreintes SHA-256. Elle ne possède pas de signature de release Ed25519. Le dépôt de distribution est actuellement privé ; les recherches et téléchargements en ligne nécessitent des assets accessibles sans authentification. Utilisez l'installateur hors ligne ou l'archive portable téléchargés tant que cette restriction s'applique.
+
+### Migrer une copie Ed25519 {#trust-migration}
+
+La release publiée 0.1.0 et les copies préparées 0.1.1 utilisent Ed25519. Leur politique de confiance refuse le passage au mode GitHub par une mise à jour ordinaire. Ne supprimez pas leurs fichiers de confiance et ne forcez pas ce changement.
+
+Fermez l'ancienne application et son updater, puis sauvegardez le véritable dossier de données hors des deux dossiers du programme. Pour une installation, désinstallez l'ancien programme en conservant ses données, puis installez 0.1.2 dans un dossier applicatif vide. Les chemins de données utilisateur sont inchangés. Pour une copie portable, extrayez 0.1.2 dans un nouveau dossier et copiez-y le data/ sauvegardé après comparaison des fichiers existants. Ne recopiez jamais l'ancien _cyinstall/ ni ses exécutables en cache. Gardez la sauvegarde jusqu'à retrouver les réglages, notes et rapports dans la nouvelle application.

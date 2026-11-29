@@ -1,4 +1,5 @@
 #include "workspace.hpp"
+#include "manual_link.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -193,7 +194,7 @@ void Workspace::top_bar() {
 
 void Workspace::sidebar() {
     if (cyui::beginSidebar("##nav", 228)) {
-        cyui::sidebarHeader("CyDocLab", "0.1");
+        cyui::sidebarHeader("CyDocLab", "0.1.2");
         const auto& items = current_findings();
         cyui::sidebarGroup(tr("CASE").c_str());
         const auto points = std::ranges::count_if(items, [](const Finding& item) { return item.severity <= Severity::medium; });
@@ -233,7 +234,10 @@ void Workspace::sidebar() {
         if (cyui::sidebarItem(cyui::icon::settings, label("Settings").c_str(), page == Page::settings)) page = Page::settings;
         if (cyui::sidebarItem(cyui::icon::help, label("Manual").c_str(), false)) {
             const auto manual = root() / "Documentation" / "Documentation.html";
-            if (std::filesystem::exists(manual)) open_location(manual);
+            if (std::filesystem::exists(manual)) {
+                const auto url = manual_link(manual, preferences.locale);
+                if (!SDL_OpenURL(url.c_str())) cyui::notify(SDL_GetError(), cyui::Tone::error, 5.0f);
+            }
             else cyui::notify(tr("The offline manual is not included in this build.").c_str(), cyui::Tone::warning, 5);
         }
     }
@@ -262,7 +266,7 @@ void Workspace::status_bar() {
             if (!modules.empty()) modules += " · ";
             modules += tr(mode_info(analysis).name);
         }
-        const auto right = tr("Modules") + " : " + modules + "   ·   v0.1.0";
+        const auto right = tr("Modules") + " : " + modules + "   ·   v0.1.2";
         ImGui::SameLine();
         const cyui::ScopedFont small(nullptr, 0.86f);
         cyui::alignRight(ImGui::CalcTextSize(right.c_str()).x);
@@ -403,11 +407,58 @@ void Workspace::analysis_options(int analysis, bool compact) {
         }
     }
     if (analysis == ocr) {
-        cyui::textDim("%s", tr("Tesseract data folder").c_str());
-        cyui::textField("##tessdata", tessdata.data(), static_cast<int>(tessdata.size()), tr("Folder with .traineddata files").c_str(), field_width);
-        if (ImGui::IsItemDeactivatedAfterEdit()) save_preferences();
-        ImGui::SameLine();
-        if (cyui::button(label("Browse…").c_str())) browse(Pick::data);
+#ifdef CYDOCLAB_UI_OCR
+        if (cyui::toggleSwitch(label("Use CyModelHub for OCR").c_str(), &preferences.use_model_hub)) save_preferences();
+        if (preferences.use_model_hub) {
+            if (fetching_models.valid() && fetching_models.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+                try {
+                    ocr_catalog = fetching_models.get();
+                } catch (const std::exception& failure) {
+                    ocr_catalog_error = failure.what();
+                }
+            }
+            ImGui::BeginDisabled(fetching_models.valid());
+            if (cyui::button(label("Load CyModelHub catalog").c_str())) {
+                ocr_catalog_error.clear();
+                fetching_models = std::async(std::launch::async, list_ocr_models);
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (cyui::linkText(tr("CyModelHub setup").c_str()) && !SDL_OpenURL(model_hub_setup)) {
+                cyui::notify(SDL_GetError(), cyui::Tone::error, 5);
+            }
+            if (!ocr_catalog_error.empty()) cyui::callout(cyui::Tone::error, ocr_catalog_error.c_str());
+            if (ocr_catalog) {
+                const auto automatic = tr("Automatic by language");
+                auto& selected = preferences.model_hub_id;
+                const auto match = std::ranges::find(*ocr_catalog, selected, &OcrCatalogModel::id);
+                const auto& preview = selected.empty() ? automatic : match == ocr_catalog->end() ? selected : match->name;
+                if (ImGui::BeginCombo("##hub-model", preview.c_str())) {
+                    if (ImGui::Selectable(automatic.c_str(), selected.empty())) {
+                        selected.clear();
+                        save_preferences();
+                    }
+                    for (const auto& model : *ocr_catalog) {
+                        const cyui::ScopedID id(model.id.c_str());
+                        if (ImGui::Selectable(model.name.c_str(), model.id == selected)) {
+                            selected = model.id;
+                            save_preferences();
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                if (ocr_catalog->empty()) wrapped_dim(tr("CyModelHub has no cataloged Tesseract language data."));
+            }
+        } else
+#endif
+        {
+            cyui::textDim("%s", tr("Tesseract data folder").c_str());
+            cyui::textField("##tessdata", tessdata.data(), static_cast<int>(tessdata.size()),
+                tr("Folder with .traineddata files").c_str(), field_width);
+            if (ImGui::IsItemDeactivatedAfterEdit()) save_preferences();
+            ImGui::SameLine();
+            if (cyui::button(label("Browse…").c_str())) browse(Pick::data);
+        }
         cyui::textDim("%s", tr("OCR languages").c_str());
         cyui::textField("##languages", languages.data(), static_cast<int>(languages.size()), "fra+eng", -1);
         if (ImGui::IsItemDeactivatedAfterEdit()) save_preferences();
@@ -995,7 +1046,7 @@ void Workspace::settings_page() {
         cyui::space(10);
     }
     if (cyui::beginCard("##about", tr("About").c_str())) {
-        ImGui::TextUnformatted("CyDocLab 0.1.0");
+        ImGui::TextUnformatted("CyDocLab 0.1.2");
         wrapped_dim(tr("Static document forensics with the CyDocLab C++20 engine."));
         cyui::space(4);
         cyui::sectionTitle(tr("Licenses").c_str());

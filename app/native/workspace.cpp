@@ -122,6 +122,8 @@ void Preferences::load(const std::filesystem::path& file) {
             try { scale = std::clamp(std::stof(value), .8f, 1.6f); } catch (...) {}
         } else if (key == "tessdata") tessdata = value;
         else if (key == "languages" && !value.empty()) languages = value;
+        else if (key == "use_model_hub") use_model_hub = value == "1";
+        else if (key == "model_hub_id") model_hub_id = value;
         else if (key == "certificate") certificate = value;
         else if (key == "archive_pin" && (value.empty() || hex_digest(value))) archive_pin = value;
         else if (key == "analyst") analyst = value;
@@ -133,7 +135,8 @@ void Preferences::load(const std::filesystem::path& file) {
 void Preferences::save(const std::filesystem::path& file) const {
     std::ofstream output(file, std::ios::trunc | std::ios::binary);
     output << "locale=" << locale << "\ntheme=" << theme << "\nscale=" << scale << "\ntessdata=" << tessdata
-           << "\nlanguages=" << languages << "\ncertificate=" << certificate << "\narchive_pin=" << archive_pin
+           << "\nlanguages=" << languages << "\nuse_model_hub=" << use_model_hub << "\nmodel_hub_id=" << model_hub_id
+           << "\ncertificate=" << certificate << "\narchive_pin=" << archive_pin
            << "\nanalyst=" << analyst << "\nauto_run=" << (auto_run ? 1 : 0) << '\n';
     for (const auto& item : recent) output << "recent=" << item << '\n';
     if (!output) throw std::runtime_error("The interface preferences could not be saved.");
@@ -339,11 +342,12 @@ int Workspace::key(int analysis) const {
 std::string Workspace::missing_requirement(int analysis) const {
     if (document.empty()) return tr("Open a document first.");
     if (analysis == ocr) {
+        if (!languages[0]) return tr("Enter at least one OCR language.");
+        if (preferences.use_model_hub) return {};
         if (!tessdata[0]) return tr("Choose the Tesseract data folder.");
         const auto directory = path(tessdata.data());
         if (!directory.is_absolute()) return tr("The Tesseract data folder must be an absolute path.");
         std::string_view list(languages.data());
-        if (list.empty()) return tr("Enter at least one OCR language.");
         while (!list.empty()) {
             const auto plus = list.find('+');
             const auto language = std::string(list.substr(0, plus));
@@ -643,7 +647,7 @@ void Workspace::tick() {
         queue.pop_front();
         auto& result = slots[static_cast<std::size_t>(job.mode)].results[job.key];
         const Request request{document.c_str(), "", tessdata.data(), languages[0] ? languages.data() : "eng", certificate.data(),
-            archive_pin.data(), job.mode, std::max(1, job.key)};
+            archive_pin.data(), preferences.model_hub_id.c_str(), job.mode, std::max(1, job.key), preferences.use_model_hub};
         if (const auto* failure = submit(&request)) {
             result.state = SlotState::failed;
             result.error = failure;

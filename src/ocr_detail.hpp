@@ -10,7 +10,7 @@ namespace cydoclab::detail {
 
 class OcrEngine {
 public:
-    explicit OcrEngine(const OcrOptions& options);
+    explicit OcrEngine(const OcrOptions& options, const OcrModelFiles& models = {});
     [[nodiscard]] OcrResult recognize(const OcrImageView& image);
 
 private:

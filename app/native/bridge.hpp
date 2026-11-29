@@ -31,8 +31,10 @@ struct Request {
     const char* languages;
     const char* certificate;
     const char* archive_pin;
+    const char* model_hub_id;
     int mode;
     int page;
+    int use_model_hub;
 };
 
 using Payload = std::variant<cydoclab::PdfReport, cydoclab::MetadataReport

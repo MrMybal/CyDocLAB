@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(CyDocLab VERSION 0.1.0 LANGUAGES CXX)
+project(CyDocLab VERSION 0.1.2 LANGUAGES CXX)
 
 option(CYDOCLAB_BUILD_APP "Build the standalone CyDocLab desktop application" OFF)
 if(CYDOCLAB_BUILD_APP)

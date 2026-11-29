@@ -240,6 +240,11 @@ bool valid_fraction(double value) {
 } // namespace
 
 PdfScanComparison compare_pdf_scan(const Document& document, std::size_t page, const PdfScanOptions& options) {
+    return compare_pdf_scan_with_models(document, page, options, {});
+}
+
+PdfScanComparison compare_pdf_scan_with_models(
+    const Document& document, std::size_t page, const PdfScanOptions& options, const OcrModelFiles& models) {
     if (!valid_fraction(options.min_page_scan_coverage) || !valid_fraction(options.min_block_scan_coverage) ||
         !(options.min_ocr_confidence >= 0 && options.min_ocr_confidence <= 100) ||
         !(options.view.render.dpi >= 1 && options.view.render.dpi <= 2400)) {
@@ -264,7 +269,7 @@ PdfScanComparison compare_pdf_scan(const Document& document, std::size_t page, c
     }
 
     report.blocks = group_characters(layers.characters, options.max_blocks);
-    detail::OcrEngine reader(options.ocr);
+    detail::OcrEngine reader(options.ocr, models);
     const auto dpi = static_cast<int>(std::lround(view.render.dpi));
     report.scan = reader.recognize(image_view(layers.scan, dpi));
     report.rendered = reader.recognize(image_view(layers.rendered, dpi));

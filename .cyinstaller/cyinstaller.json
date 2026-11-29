@@ -10,36 +10,113 @@
       "fr": "Analyse forensique de documents"
     }
   },
-  "source": { "github": "MrMybal/CyDocLAB" },
+  "source": {
+    "github": "MrMybal/CyDocLAB"
+  },
   "platforms": {
-    "windows": { "archs": ["x64"], "main_executable": "CyDocLab.exe" }
+    "windows": {
+      "archs": [
+        "x64"
+      ],
+      "main_executable": "CyDocLab.exe"
+    },
+    "linux": {
+      "archs": [
+        "x64"
+      ],
+      "main_executable": "CyDocLab.sh"
+    }
   },
   "install": {
-    "scopes": ["user"],
+    "scopes": [
+      "user"
+    ],
     "default_scope": "user",
-    "default_dir": { "user": "{programs}/CyDocLab" }
+    "default_dir": {
+      "user": "{programs}/CyDocLab"
+    }
   },
   "paths": {
     "config": "{localappdata}/CyberAlien/CyDocLab/data/settings",
     "data": "{localappdata}/CyberAlien/CyDocLab/data",
     "logs": "{localappdata}/CyberAlien/CyDocLab/data/logs"
   },
-  "prerequisites": [
-    { "id": "vcredist-2015-2022", "arch": "x64", "min_version": "14.40" }
-  ],
+  "prerequisites": [],
   "integration": {
     "shortcuts": [
-      { "location": "start_menu", "name": "{app.name}", "target": "{install_dir}/CyDocLab.exe" }
+      {
+        "location": "start_menu",
+        "name": "{app.name}",
+        "target": "{install_dir}/CyDocLab.exe",
+        "when": {
+          "option": "platform",
+          "equals": "win"
+        }
+      },
+      {
+        "location": "start_menu",
+        "name": "{app.name}",
+        "target": "{install_dir}/CyDocLab.sh",
+        "when": {
+          "option": "platform",
+          "equals": "linux"
+        }
+      }
     ]
   },
-  "processes": { "close_strategy": "graceful" },
+  "processes": {
+    "close_strategy": "graceful"
+  },
   "update": {
-    "channels": ["stable"],
+    "channels": [
+      "stable"
+    ],
     "check_interval_hours": 24,
     "auto_download": false,
     "confirm_startup": true
   },
   "signing": {
-    "publisher_key": "ed25519:Pdphk6IqHwhEZ8Ef+dcX2cCR1eveoby/qxFXfLqMsg0="
+    "mode": "github"
+  },
+  "portable": {
+    "windows": true,
+    "linux": true,
+    "config": "data/settings",
+    "data": "data",
+    "cache": "data/cache",
+    "logs": "data/logs",
+    "preserve": [
+      "data"
+    ]
+  },
+  "options": [
+    {
+      "id": "platform",
+      "type": "string",
+      "default": "{os}",
+      "modifiable": false,
+      "when": {
+        "not": {
+          "option": "platform",
+          "in": [
+            "win",
+            "linux"
+          ]
+        }
+      }
+    }
+  ],
+  "linux_packages": {
+    "run": true,
+    "deb": {
+      "enabled": true,
+      "package": "cydoclab",
+      "maintainer": "MrMybal <9800352+MrMybal@users.noreply.github.com>",
+      "depends": "libc6 (>= 2.39), libx11-6, libxcursor1, libxi6, libxrandr2, libxfixes3, libxss1, libxtst6, xdg-utils, pkexec",
+      "section": "utils",
+      "apt": {
+        "enabled": false
+      }
+    }
   }
 }

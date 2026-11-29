@@ -14,12 +14,22 @@ APP = Path(__file__).resolve().parent
 DATA = data_directory()
 
 
+class AnalysisRuntime(Runtime):
+    def export_job(self, principal, job_id, destination):
+        # A terminal event can arrive before Core releases its worker. Wait for
+        # that finalization before the CLI exports a completed analysis.
+        job = self.get_job(principal, job_id)
+        if job["state"] in ("Completed", "Failed", "Cancelled"):
+            self.wait(principal, job_id)
+        return super().export_job(principal, job_id, destination)
+
+
 def create_runtime(data_dir, *, retain=None, **options):
     dll = library()
     manifest = load_manifest(APP / "CyTool.json")
     available = [mode for i, mode in enumerate(MODES) if dll.cdl_features() & (1 << i)]
     manifest["operations"][0]["inputSchema"]["properties"]["mode"]["enum"] = available
-    runtime = Runtime(manifest, data_dir, **options)
+    runtime = AnalysisRuntime(manifest, data_dir, **options)
     runtime.configure_inputs(
         DATA / "inputs", max_bytes=128 * 1024**2, fields={"analyze": ["file", "certificate"]}
     )
@@ -28,7 +38,8 @@ def create_runtime(data_dir, *, retain=None, **options):
         mode = parameters.get("mode", "pdf")
         tessdata = parameters.get("tessdata", "")
         languages = parameters.get("languages", "eng")
-        if mode == "ocr":
+        use_model_hub = mode == "ocr" and parameters.get("modelSource") == "cyModelHub"
+        if mode == "ocr" and not use_model_hub:
             directory = Path(tessdata)
             if not directory.is_absolute() or not all(
                 (directory / (language + ".traineddata")).is_file() for language in languages.split("+")
@@ -40,7 +51,8 @@ def create_runtime(data_dir, *, retain=None, **options):
             str(source).encode("utf-8"), source.name.encode("utf-8"),
             tessdata.encode("utf-8"), languages.encode("utf-8"),
             parameters.get("certificate", "").encode("utf-8"), parameters.get("archivePin", "").encode("utf-8"),
-            MODES.index(mode), parameters.get("page", 1),
+            parameters.get("modelHubId", "").encode("utf-8"),
+            MODES.index(mode), parameters.get("page", 1), int(use_model_hub),
         )
         context.progress(10, currentStep="Analyzing document")
         handle = dll.cdl_analyze(request)

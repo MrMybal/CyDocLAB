@@ -1,4 +1,4 @@
-"""Stage the relocatable Windows app and produce a signed CyInstaller release."""
+"""Stage the relocatable Windows app and produce a CyInstaller GitHub-mode release."""
 import argparse
 import json
 from pathlib import Path
@@ -7,6 +7,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
+
+from package_common import clean_python_metadata
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -20,6 +22,10 @@ def package(args, payload):
         source = args.bundle / name
         if source.is_dir():
             shutil.copytree(source, payload / name, ignore=shutil.ignore_patterns("__pycache__", "*.pdb"))
+    # Portable copies cannot rely on a machine-wide VC runtime installation.
+    for name in ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"):
+        for destination in (payload, payload / "app"):
+            shutil.copy2(args.crt_dir / name, destination / name)
     tool_manifest = payload / "app" / "CyTool.json"
     descriptor = json.loads(tool_manifest.read_text(encoding="utf-8"))
     descriptor["executable"] = "runtime/python/python.exe -B app/tool.py"
@@ -52,6 +58,7 @@ def package(args, payload):
          str(args.core_wheel.resolve())],
         check=True,
     )
+    clean_python_metadata(embedded / "site-packages")
     with TemporaryDirectory(prefix="cydoclab-package-check-") as data:
         subprocess.run(
             [str(runtime), "-B", str(payload / "app" / "tool.py"), "--data-dir", data, "describe"],
@@ -61,7 +68,6 @@ def package(args, payload):
     command = [
         str(args.engine.resolve()), "release", "--manifest", str(MANIFEST), "--changelog", str(args.changelog.resolve()),
         "--app-dir", str(payload), "--version", args.version, "--platform", "win-x64", "--out", str(args.output.resolve()),
-        "--key", str(args.key.resolve()),
     ]
     if args.previous:
         command.extend(("--previous", str(args.previous.resolve())))
@@ -75,22 +81,22 @@ def main():
     parser.add_argument("--bundle", type=Path, required=True, help="CMake standalone output")
     parser.add_argument("--engine", type=Path, required=True, help="cyinstall.exe beside cyinstall-ui.exe")
     parser.add_argument("--engine-source", type=Path, required=True, help="Matching CyInstaller source for the notices")
+    parser.add_argument("--crt-dir", type=Path, required=True, help="Redistributable Microsoft.VC143.CRT x64 folder")
     parser.add_argument("--python-embed", type=Path, required=True, help="Official embeddable Python x64 ZIP")
     parser.add_argument("--core-wheel", type=Path, required=True, help="CyToolsCore platform wheel")
     parser.add_argument("--wheelhouse", type=Path, action="append", default=[], help="Local dependency wheels; repeatable")
-    parser.add_argument("--key", type=Path, required=True, help="Publisher key file outside the repository")
     parser.add_argument("--version", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--changelog", type=Path, default=REPO / "CHANGELOG.md")
-    parser.add_argument("--previous", type=Path, help="Previous version's signed update.json")
+    parser.add_argument("--previous", type=Path, help="Previous compatible GitHub-mode update.json")
     parser.add_argument("--websetup", action="store_true", help="Also build a setup for a public release feed")
     args = parser.parse_args()
     if sys.platform != "win32":
         parser.error("Run this release command on Windows")
-    if args.key.resolve().is_relative_to(REPO):
-        parser.error("Keep the publisher key outside the repository")
     if not (args.bundle / "app" / "installer.py").is_file():
         parser.error("--bundle must point to the newly built standalone output")
+    if any(not (args.crt_dir / name).is_file() for name in ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")):
+        parser.error("--crt-dir must contain the redistributable x64 VC runtime")
     if not args.engine.with_name("cyinstall-ui.exe").is_file():
         parser.error("Use cyinstall.exe and cyinstall-ui.exe from the same build")
     subprocess.run([str(args.engine.resolve()), "manifest", "validate", str(MANIFEST)], check=True)

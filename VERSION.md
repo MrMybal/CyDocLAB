@@ -1,20 +1,23 @@
-# CyDocLab 0.1.0
+# CyDocLab 0.1.2
 
 [Français](VERSION.fr.md) · [README](README.md)
 
-The project is in development. This source snapshot includes the C++20 engine, the optional CyUI panels and the desktop workspace.
+The project remains in development. This release updates the desktop, distribution packages and bilingual manual.
 
-## Included
+## Changes
 
-- PDF object and revision inventory, page fonts and static actions.
-- Optional OCR comparison and visual scan analysis.
-- Optional Office macro, embedded object and external reference inspection.
-- Optional PDF signature, timestamp and historical trust validation.
-- CyToolsCore desktop, CLI and MCP entry points, with job-local JSON summaries.
-- English and French offline documentation generated with CyDoc.
+- Linux x64 desktop launcher, native runtime and CyInstaller packaging.
+- Windows and Linux portable copies with local data and a bundled update engine.
+- OCR language files can be resolved from verified CyModelHub packages as well as a local directory.
+- CyDoc 0.2.0 reader with guided investigations, symptom-based troubleshooting and accessible diagrams.
+- Localized help links that encode installation paths correctly.
 
-## Verified scope and limits
+## Platforms and limits
 
-The Windows x64 build was exercised with the six desktop analysis modes through CyToolsCore CLI. The Windows launcher displayed a PDF report from a different working directory. MCP stdio ran a PDF analysis. The Linux launcher source awaits platform validation.
+The binary targets are Windows x64 and Linux x64 with Ubuntu 24.04 as the Linux baseline. Other Linux distributions require compatible desktop libraries and glibc 2.39 or newer. macOS and other architectures are not packaged.
 
-Signature and archive results depend on the configured trust and historical evidence. OCR requires separately installed language data. The desktop form exposes the main analysis options. Advanced controls are available through the C++ API.
+OCR language models and the optional CyModelHub service are installed separately. Trust and historical-evidence configuration determines the scope of signature and archive validation. Existing local data should be backed up before changing distribution type.
+
+## Release delivery
+
+Windows setup, Linux .run/.deb and complete portables use the refreshed CyInstaller engine. GitHub mode uses HTTPS and SHA-256 without a release signing key. The private release repository prevents unauthenticated online updates. Ed25519 installations require the fresh-install migration described in the manual.

@@ -1,12 +1,15 @@
 #include "workspace.hpp"
 
 #include <SDL3/SDL_main.h>
+#include <cyui/CyUI.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
 
 #include <cstdlib>
 #include <fstream>
 #include <string_view>
+
+static_assert(CYUI_VERSION_NUM >= 10300, "CyDocLab desktop requires CyUI 1.3.0 or newer.");
 
 namespace app {
 
@@ -84,6 +87,11 @@ int render(const char* settings, const char* root, const char* initial, const ch
     cyui::setLocale(workspace.preferences.locale.c_str());
     ImGui::GetStyle().FontScaleMain = workspace.preferences.scale;
     if (initial && *initial) workspace.open_document(initial);
+    else if (updated_from && *updated_from && !workspace.preferences.recent.empty()) {
+        std::error_code error;
+        const auto previous = path(workspace.preferences.recent.front().c_str());
+        if (std::filesystem::is_regular_file(previous, error)) workspace.open_document(workspace.preferences.recent.front());
+    }
     if (updated_from && *updated_from) {
         cyui::notify(format(tr("Updated from {}."), {updated_from}).c_str(), cyui::Tone::success, 5);
     }

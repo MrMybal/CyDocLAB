@@ -3,7 +3,7 @@
   "protocolVersion": "1.0",
   "id": "cy.tool.doclab",
   "name": "CyDocLab",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Static document forensics with the CyDocLab C++20 engine.",
   "vendor": "Cyberalien",
   "author": "Cyberalien",
@@ -93,6 +93,21 @@
             "maxLength": 4096,
             "description": "Absolute path to locally installed Tesseract language data."
           },
+          "modelSource": {
+            "type": "string",
+            "enum": [
+              "directory",
+              "cyModelHub"
+            ],
+            "default": "directory",
+            "description": "Source of Tesseract language data for OCR."
+          },
+          "modelHubId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Optional CyModelHub catalog ID for a traineddata package containing the requested languages."
+          },
           "languages": {
             "type": "string",
             "minLength": 1,
@@ -126,6 +141,16 @@
               "properties": {
                 "mode": {
                   "const": "ocr"
+                }
+              },
+              "not": {
+                "required": [
+                  "modelSource"
+                ],
+                "properties": {
+                  "modelSource": {
+                    "const": "cyModelHub"
+                  }
                 }
               }
             },

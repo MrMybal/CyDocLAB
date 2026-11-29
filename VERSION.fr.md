@@ -1,20 +1,23 @@
-# CyDocLab 0.1.0
+# CyDocLab 0.1.2
 
 [English](VERSION.md) · [README français](README.fr.md)
 
-Le projet est en développement. Cette version source comprend le moteur C++20, les panneaux CyUI optionnels et l’application de bureau.
+Le projet reste en développement. Cette version actualise le bureau, les paquets de distribution et le manuel bilingue.
 
-## Contenu
+## Changements
 
-- Inventaire des objets, des révisions, des polices et des actions statiques PDF.
-- Comparaison OCR et analyse visuelle optionnelles des scans.
-- Inspection optionnelle des macros, des objets incorporés et des références externes Office.
-- Validation optionnelle des signatures PDF, des horodatages et de la confiance historique.
-- Points d’entrée bureau, CLI et MCP sur CyToolsCore, avec résumés JSON dans les espaces de jobs.
-- Manuel hors ligne français et anglais généré avec CyDoc.
+- Lanceur de bureau Linux x64, runtime natif et paquetage CyInstaller.
+- Copies portables Windows et Linux avec données locales et moteur de mise à jour embarqué.
+- Résolution des fichiers de langue OCR depuis des paquets CyModelHub vérifiés ou un dossier local.
+- Lecteur CyDoc 0.2.0 avec investigations guidées, dépannage par symptôme et schémas accessibles.
+- Liens d’aide localisés qui encodent correctement le chemin d’installation.
 
-## Vérifications et limites
+## Plateformes et limites
 
-Le build Windows x64 a été testé dans les six modes de l’application via la CLI CyToolsCore. Le lanceur Windows a affiché un rapport PDF depuis un autre dossier de travail. MCP stdio a exécuté une analyse PDF. Le lanceur Linux reste à valider sur sa plateforme.
+Les cibles binaires sont Windows x64 et Linux x64, avec Ubuntu 24.04 comme base Linux. Les autres distributions Linux nécessitent des bibliothèques de bureau compatibles et glibc 2.39 ou ultérieure. macOS et les autres architectures ne sont pas fournis.
 
-Les résultats de vérification des signatures et des archives dépendent de la confiance configurée et des preuves disponibles. L’OCR nécessite des données de langue installées séparément. Le formulaire couvre les options principales. Les contrôles avancés sont accessibles via l’API C++.
+Les modèles de langue OCR et le service CyModelHub optionnel s’installent séparément. Les réglages de confiance et les preuves historiques déterminent le périmètre de validation des signatures et archives. Sauvegardez les données locales avant de changer de type de distribution.
+
+## Distribution
+
+Le setup Windows, les .run/.deb Linux et les portables complets utilisent le moteur CyInstaller actualisé. Le mode GitHub emploie HTTPS et SHA-256 sans clé de signature de release. Le dépôt privé empêche les mises à jour en ligne sans authentification. Les installations Ed25519 nécessitent la migration par installation neuve décrite dans le manuel.

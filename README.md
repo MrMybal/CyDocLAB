@@ -11,7 +11,7 @@
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Application license</sub><br><a href="LICENSE"><strong>Apache-2.0</strong></a></p>
-      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.1.0</strong></a><br><strong>IN DEVELOPMENT</strong></p>
+      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.1.2</strong></a><br><strong>IN DEVELOPMENT</strong></p>
     </td>
   </tr>
 </table>
@@ -20,9 +20,9 @@
 
 CyDocLab is a C++20 toolkit for technical document review. It produces typed reports on PDF structure, Office content, scanned pages and digital signatures.
 
-> **In development · 0.1.0**
+> **In development · 0.1.2**
 >
-> Build from source. See the [version notes and limitations](VERSION.md) for platform validation and feature coverage.
+> See the [installation options](#installation) and [version notes and limitations](VERSION.md) for platform support and feature coverage.
 
 ## Use CyDocLab
 
@@ -40,9 +40,22 @@ Indicators have forensic context. Review their location, coverage and diagnostic
 
 ## Installation
 
-Build the C++20 core with CMake 3.21+ and a CMake package for qpdf 12+. Source and desktop builds were checked on Windows x64. A Linux launcher is included for builds configured on Linux.
+Build the C++20 core with CMake 3.21+ and a CMake package for qpdf 12+. The binary targets are Windows x64 and Linux x64 (Ubuntu 24.04 baseline, glibc 2.39+). Linux graphical use requires compatible X11 or Wayland desktop libraries.
 
-The desktop additionally requires the CyUI checkout, SDL3 3.2+ and a private Python 3.11+ environment with the CyToolsCore 0.14.1 platform wheel. The OCR module loads language data installed separately. See the [desktop guide](app/README.md) and [optional components and C++ examples](docs/reference.fr.md).
+The desktop additionally requires the CyUI checkout, SDL3 3.2+ and a private Python 3.11+ environment with the CyToolsCore 0.14.1 platform wheel. The OCR module uses local language files or verified shared CyModelHub models. See the [desktop guide](app/README.md) and [optional components and C++ examples](docs/reference.fr.md).
+
+### Packaged application
+
+Release delivery uses GitHub mode (HTTPS and SHA-256), without an Ed25519 release signature. The distribution repository is private, so online updates require anonymously accessible assets. Earlier Ed25519 installations need the [documented fresh-install migration](Documentation/Documentation.html#/en/desktop/trust-migration).
+
+Use the setup for a per-user installation, or extract the portable archive into a writable directory:
+
+| Platform | Installer | Portable copy |
+| --- | --- | --- |
+| Windows x64 | [CyDocLab-0.1.2-win-x64-setup.exe](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-win-x64-setup.exe) | [CyDocLab-0.1.2-win-x64-portable.zip](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-win-x64-portable.zip) |
+| Linux x64 | [CyDocLab-0.1.2-linux-x64-setup.run](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-linux-x64-setup.run) / [.deb](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-linux-x64.deb) | [CyDocLab-0.1.2-linux-x64-portable.zip](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-linux-x64-portable.zip) |
+
+On Linux, make the setup executable before running it. Start a portable copy with `CyDocLab.exe` on Windows or `./CyDocLab.sh` on Linux. Python is bundled. Keep `_cyinstall/`, `CyInstallerUpdate` and the complete application directory together; the portable copy stores its data under `data/` and preserves it during updates. OCR language models and the optional CyModelHub service remain separate.
 
 ### Get the source
 
@@ -65,7 +78,17 @@ For desktop builds, configure with `CYDOCLAB_BUILD_APP=ON` and `CYDOCLAB_CYUI_SO
 
 ### Read the manual
 
-Open [Documentation/Documentation.html](Documentation/Documentation.html#/en/overview) locally with the entire `Documentation/` directory. The [documentation workspace](.CyDocBuild/README.md) describes how to regenerate it.
+Open [Documentation/Documentation.html](Documentation/Documentation.html#/en/overview) locally with the entire `Documentation/` directory. The reader uses CyDoc 0.2.0; CyDocLab remains at 0.1.2. No server or Node.js is needed to read it.
+
+| Your task | Guide |
+| --- | --- |
+| Review your first PDF or scanned page | [Guided investigation](Documentation/Documentation.html#/en/quickstart/first-review) |
+| Understand findings and coverage | [Analysis guide](Documentation/Documentation.html#/en/analysis/review-map) |
+| Check signatures and trust | [Signature guide](Documentation/Documentation.html#/en/trust/signatures) |
+| Resolve an error or missing result | [Troubleshooting](Documentation/Documentation.html#/en/troubleshooting) |
+| Integrate the engine or panels | [C++ integration](Documentation/Documentation.html#/en/integration/core) |
+
+The desktop's **Manual** entry opens the same reader in the selected application language. The [documentation workspace](.CyDocBuild/README.md) describes local generation and maintenance.
 
 ---
 
@@ -83,6 +106,9 @@ CyDocLab uses [Apache License 2.0](LICENSE). Dependencies keep their own terms.
 | [OpenSSL](https://github.com/openssl/openssl), [libxml2](https://gitlab.gnome.org/GNOME/libxml2) | [Apache-2.0](https://github.com/openssl/openssl/blob/master/LICENSE.txt), [MIT](https://gitlab.gnome.org/GNOME/libxml2/-/blob/master/Copyright) | Signature and trust-list modules |
 | [libcurl](https://curl.se/libcurl/) | [curl license](https://curl.se/docs/copyright.html) | Optional synchronization and revocation retrieval |
 | [CyUI](https://github.com/MrMybal/CyUI), [Dear ImGui](https://github.com/ocornut/imgui), [CyToolsCore](https://github.com/MrMybal/CyToolsCore), [SDL](https://github.com/libsdl-org/SDL) | MIT for CyUI, ImGui and CyToolsCore. [zlib](https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt) for SDL. | Panels and desktop runtime |
-| [CyDoc](https://github.com/MrMybal/CyDoc) | [MIT](.CyDocBuild/vendor/CyDoc-LICENSE.txt) | Offline manual |
+| [Python 3.14.10](https://www.python.org/) | [PSF license and bundled notices](https://docs.python.org/3.14/license.html) | Private runtime in application distributions |
+| [CyModelHub client](https://github.com/MrMybal/CyModelHub) | [MIT](https://github.com/MrMybal/CyModelHub/blob/main/LICENSE-MIT) | Optional shared OCR model discovery; the service is installed separately |
+| [Microsoft Visual C++ runtime](https://learn.microsoft.com/visualstudio/releases/2022/redistribution) | Microsoft redistributable terms | Private runtime files included in Windows packages |
+| [CyDoc](https://github.com/MrMybal/CyDoc) | [MIT](.CyDocBuild/vendor/CyDoc-LICENSE.txt) | Offline manual reader · CyDoc 0.2.0 |
 
 [Version notes](VERSION.md) · [French README](README.fr.md) · [Technical reference](docs/reference.fr.md)

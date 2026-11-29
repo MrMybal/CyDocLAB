@@ -10,18 +10,42 @@ from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "_cyinstall"
+WINDOWS = os.name == "nt"
+SUFFIX = ".exe" if WINDOWS else ""
+CLI = ENGINE / ("cyinstall" + SUFFIX)
+UI = ENGINE / ("cyinstall-ui" + SUFFIX)
+RECEIPT = ENGINE / "app-install.json"
 LOG = logging.getLogger(__name__)
 
 
 def managed_installation():
-    return os.name == "nt" and ENGINE.is_dir()
+    return ENGINE.is_dir()
 
 
 def data_directory():
-    if managed_installation():
-        local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-        return local / "CyberAlien" / "CyDocLab" / "data"
-    return ROOT / "data"
+    if not managed_installation():
+        return ROOT / "data"
+    receipt = {}
+    try:
+        receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
+        data = Path(receipt["paths"]["data"])
+        if receipt.get("portable") or (ENGINE / "portable.json").exists():
+            marker = json.loads((ENGINE / "portable.json").read_text(encoding="utf-8"))
+            root = ROOT.resolve()
+            local = (root / data).resolve()
+            if (not receipt.get("portable") or marker.get("portable_format") != 1 or marker.get("app_id") != "mrmybal.cydoclab"
+                    or receipt.get("app_id") != marker["app_id"] or receipt.get("install_dir") != "."
+                    or data.is_absolute() or local == root or not local.is_relative_to(root)):
+                raise RuntimeError("The portable installation has invalid local data paths.")
+            return local
+        if data.is_absolute():
+            return data
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        if receipt.get("portable") or (ENGINE / "portable.json").exists():
+            raise RuntimeError("The portable installation has invalid local data paths.") from error
+    base = (Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") if WINDOWS
+            else Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"))
+    return base / "CyberAlien" / "CyDocLab" / "data"
 
 
 class State(IntEnum):
@@ -43,9 +67,9 @@ class Installer:
 
     def _call(self, command, *arguments):
         process = subprocess.run(
-            [str(ENGINE / "cyinstall.exe"), "--json", "--no-elevate", command, *arguments],
+            [str(CLI), "--json", "--no-elevate", command, *arguments],
             cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace",
-            creationflags=subprocess.CREATE_NO_WINDOW, timeout=30,
+            creationflags=subprocess.CREATE_NO_WINDOW if WINDOWS else 0, timeout=30,
         )
         for line in reversed(process.stdout.splitlines()):
             try:
@@ -58,16 +82,17 @@ class Installer:
 
     def _open(self, *command):
         self.window = subprocess.Popen(
-            [str(ENGINE / "cyinstall-ui.exe"), *command, "--wait-pid", str(os.getpid()), "--relaunch"],
-            cwd=ROOT, creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
+            [str(UI), *command, "--wait-pid", str(os.getpid()), "--relaunch"],
+            cwd=ROOT, start_new_session=not WINDOWS,
+            creationflags=(subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP) if WINDOWS else 0,
         )
 
     def startup(self):
         """Return false after handing this startup over to the rollback window."""
         if self.state == State.PORTABLE:
             return True
-        required = ("cyinstall.exe", "cyinstall-ui.exe", "cyinstaller.json", "app-install.json")
-        if any(not (ENGINE / name).is_file() for name in required):
+        required = (CLI, UI, ENGINE / "cyinstaller.json", RECEIPT)
+        if any(not file.is_file() for file in required):
             self.state = State.REPAIR
             LOG.error("CyInstaller installation files are missing")
             return True

@@ -30,8 +30,8 @@ std::size_t channels(OcrPixelFormat format) {
     throw Error(ErrorCode::invalid_argument, "Unknown OCR pixel format");
 }
 
-void check_models(const OcrOptions& options) {
-    if (options.model_directory.empty()) {
+void check_models(const OcrOptions& options, const OcrModelFiles& models) {
+    if (models.empty() && options.model_directory.empty()) {
         throw Error(ErrorCode::invalid_argument, "OCR requires a directory containing traineddata files");
     }
     constexpr std::string_view valid = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
@@ -42,8 +42,11 @@ void check_models(const OcrOptions& options) {
         if (language.empty() || language.find_first_not_of(valid) != std::string_view::npos) {
             throw Error(ErrorCode::invalid_argument, "OCR languages must be model names separated by '+'");
         }
+        const auto shared = models.find(language);
+        const auto file = models.empty() ? options.model_directory / (std::string(language) + ".traineddata") :
+            shared != models.end() && shared->second.is_absolute() ? shared->second : std::filesystem::path{};
         std::error_code error;
-        if (!std::filesystem::is_regular_file(options.model_directory / (std::string(language) + ".traineddata"), error)) {
+        if (!std::filesystem::is_regular_file(file, error)) {
             throw Error(ErrorCode::io, "Unable to find OCR model " + std::string(language) + ".traineddata");
         }
         if (separator == std::string_view::npos) {
@@ -93,10 +96,8 @@ std::vector<std::uint8_t> grayscale(const OcrImageView& image, std::size_t chann
     return output;
 }
 
-bool read_model_file(const char* filename, std::vector<char>* output) {
-    const std::string_view utf8(filename);
-    const std::u8string path(utf8.begin(), utf8.end());
-    std::ifstream file(std::filesystem::path(path), std::ios::binary | std::ios::ate);
+bool read_model_path(const std::filesystem::path& path, std::vector<char>* output) {
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
     const auto end = file.tellg();
     if (end <= 0 || static_cast<std::uintmax_t>(end) > output->max_size() ||
         static_cast<std::uintmax_t>(end) > static_cast<std::uintmax_t>(std::numeric_limits<std::streamsize>::max())) {
@@ -107,17 +108,52 @@ bool read_model_file(const char* filename, std::vector<char>* output) {
     return static_cast<bool>(file.read(output->data(), static_cast<std::streamsize>(output->size())));
 }
 
+bool read_model_file(const char* filename, std::vector<char>* output) {
+    const std::string_view utf8(filename);
+    return read_model_path(std::u8string(utf8.begin(), utf8.end()), output);
+}
+
+// Tesseract calls a plain function pointer synchronously while loading languages in Init.
+// Keep each worker's explicit model paths scoped to that call.
+thread_local const OcrModelFiles* active_models = nullptr;
+
+struct ModelReaderScope {
+    const OcrModelFiles* previous;
+    explicit ModelReaderScope(const OcrModelFiles& files)
+        : previous(std::exchange(active_models, &files)) {}
+    ~ModelReaderScope() { active_models = previous; }
+};
+
+bool read_shared_model_file(const char* filename, std::vector<char>* output) {
+    const std::string_view path(filename);
+    const auto basename = path.substr(path.find_last_of("/\\") + 1);
+    if (!active_models || !basename.ends_with(".traineddata")) return false;
+    const auto entry = active_models->find(basename.substr(0, basename.size() - std::string_view(".traineddata").size()));
+    return entry != active_models->end() && read_model_path(entry->second, output);
+}
+
 } // namespace
 
-detail::OcrEngine::OcrEngine(const OcrOptions& options) : options_(options) {
-    check_models(options);
+detail::OcrEngine::OcrEngine(const OcrOptions& options, const OcrModelFiles& models) : options_(options) {
+    check_models(options, models);
     const auto mode = segmentation_mode(options.layout);
     engine_.reset(TessBaseAPICreate());
-    const auto directory = options.model_directory.generic_u8string();
+    const auto directory = models.empty() ? options.model_directory.generic_u8string() : std::u8string(u8".");
     const std::string path(directory.begin(), directory.end());
+    const ModelReaderScope reader(models);
     if (!engine_ || engine_->Init(path.c_str(), 0, options.languages.c_str(), tesseract::OEM_LSTM_ONLY,
-                                  nullptr, 0, nullptr, nullptr, false, read_model_file) != 0) {
+                                  nullptr, 0, nullptr, nullptr, false,
+                                  models.empty() ? read_model_file : read_shared_model_file) != 0) {
         throw Error(ErrorCode::malformed, "Tesseract could not load the requested OCR models");
+    }
+    if (!models.empty()) {
+        std::vector<std::string> loaded;
+        engine_->GetLoadedLanguagesAsVector(&loaded);
+        for (const auto& [language, file] : models) {
+            if (std::find(loaded.begin(), loaded.end(), language) == loaded.end()) {
+                throw Error(ErrorCode::malformed, "Tesseract could not load the shared OCR language " + language);
+            }
+        }
     }
     TessBaseAPISetPageSegMode(engine_.get(), mode);
 }

@@ -10,8 +10,8 @@ MODES = ("pdf", "office", "ocr", "visual", "signatures", "archive", "metadata")
 
 class Request(c.Structure):
     _fields_ = [(key, c.c_char_p) for key in (
-        "path", "name", "tessdata", "languages", "certificate", "archive_pin"
-    )] + [("mode", c.c_int), ("page", c.c_int)]
+        "path", "name", "tessdata", "languages", "certificate", "archive_pin", "model_hub_id"
+    )] + [("mode", c.c_int), ("page", c.c_int), ("use_model_hub", c.c_int)]
 
 
 class JobUpdate(c.Structure):

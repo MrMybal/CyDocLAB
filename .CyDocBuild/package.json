@@ -6,11 +6,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "cydoc build cydoc.config.json",
-    "check": "cydoc check cydoc.config.json"
+    "build": "node build.mjs build",
+    "check": "node build.mjs check",
+    "verify": "node verify.mjs"
   },
   "dependencies": {
-    "cydoc": "file:vendor/cydoc-0.1.0.tgz",
+    "cydoc": "file:vendor/cydoc-0.2.0.tgz",
     "esbuild": "0.25.12"
   }
 }

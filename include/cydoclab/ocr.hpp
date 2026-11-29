@@ -4,6 +4,8 @@
 #include <cydoclab/ocr_export.hpp>
 #include <cydoclab/pdf_view.hpp>
 
+#include <map>
+
 namespace cydoclab {
 
 enum class OcrPixelFormat { gray8, rgb24, bgra32 };
@@ -91,6 +93,12 @@ struct PdfScanComparison {
 // Compares native PDF text with OCR of the image objects and the fully rendered page.
 [[nodiscard]] CYDOCLAB_OCR_EXPORT PdfScanComparison compare_pdf_scan(
     const Document& document, std::size_t page, const PdfScanOptions& options);
+
+// Explicit read-only paths keyed by Tesseract language name (e.g. "eng"). If supplied,
+// these files are used instead of model_directory, even when stored in separate folders.
+using OcrModelFiles = std::map<std::string, std::filesystem::path, std::less<>>;
+[[nodiscard]] CYDOCLAB_OCR_EXPORT PdfScanComparison compare_pdf_scan_with_models(
+    const Document& document, std::size_t page, const PdfScanOptions& options, const OcrModelFiles& models);
 
 // View 0 lists the text blocks; `item` is a block index.
 [[nodiscard]] CYDOCLAB_OCR_EXPORT std::vector<Finding> ocr_findings(const PdfScanComparison& report);

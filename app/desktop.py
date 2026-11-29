@@ -42,7 +42,13 @@ def run(initial_path, capture, updated_from, installer):
                 if request.mode in (2, 3):
                     params["page"] = request.page
                 if request.mode == 2:
-                    params.update(tessdata=text(request.tessdata), languages=text(request.languages))
+                    params["languages"] = text(request.languages)
+                    if request.use_model_hub:
+                        params["modelSource"] = "cyModelHub"
+                        if request.model_hub_id:
+                            params["modelHubId"] = text(request.model_hub_id)
+                    else:
+                        params["tessdata"] = text(request.tessdata)
                 if request.certificate and request.mode in (4, 5):
                     params["certificate"] = os.path.abspath(text(request.certificate))
                 if request.mode == 5:

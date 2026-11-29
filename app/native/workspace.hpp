@@ -2,6 +2,10 @@
 
 #include "bridge.hpp"
 
+#ifdef CYDOCLAB_UI_OCR
+#include "model_hub.hpp"
+#endif
+
 #include <cydoclab/ui_widgets.hpp>
 
 #include <SDL3/SDL.h>
@@ -38,6 +42,8 @@ struct Preferences {
     float scale = 1.0f;
     std::string tessdata;
     std::string languages = "eng";
+    bool use_model_hub = false;
+    std::string model_hub_id;
     std::string certificate;
     std::string archive_pin;
     std::string analyst;
@@ -211,6 +217,11 @@ struct Workspace {
     // Editable analysis options.
     std::array<char, 4097> tessdata{};
     std::array<char, 129> languages{};
+#ifdef CYDOCLAB_UI_OCR
+    std::future<std::vector<OcrCatalogModel>> fetching_models;
+    std::optional<std::vector<OcrCatalogModel>> ocr_catalog;
+    std::string ocr_catalog_error;
+#endif
     std::array<char, 4097> certificate{};
     std::array<char, 65> archive_pin{};
 

@@ -1,5 +1,9 @@
 #include "bridge.hpp"
 
+#ifdef CYDOCLAB_UI_OCR
+#include "model_hub.hpp"
+#endif
+
 #include <ostream>
 #include <sstream>
 #include <utility>
@@ -160,7 +164,10 @@ Analysis inspect(const Request& request, const cydoclab::Document& document) {
         options.ocr.model_directory = path(request.tessdata);
         options.ocr.languages = request.languages;
         const auto page = static_cast<std::size_t>(request.page);
-        auto result = compare_pdf_scan(document, page, options);
+        auto result = request.use_model_hub
+            ? compare_pdf_scan_with_models(document, page, options,
+                resolve_ocr_models(options.ocr.languages, request.model_hub_id))
+            : compare_pdf_scan(document, page, options);
         auto preview = render_pdf_page(document, page, options.view.render);
         return {std::move(result), std::move(preview)};
     }
@@ -253,7 +260,8 @@ const char* cdl_error() { return app::last_error.c_str(); }
 app::Report* cdl_analyze(const app::Request* request) {
     try {
         if (!request || !request->path || !request->name || !request->tessdata || !request->languages ||
-            !request->certificate || !request->archive_pin || request->mode < 0 || request->mode >= app::mode_count ||
+            !request->certificate || !request->archive_pin || !request->model_hub_id ||
+            request->mode < 0 || request->mode >= app::mode_count ||
             request->page < 1) throw std::invalid_argument("Invalid analysis request.");
         auto document = cydoclab::Document::open(app::path(request->path));
         auto result = app::inspect(*request, document);

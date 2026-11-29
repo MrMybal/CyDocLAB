@@ -1,5 +1,7 @@
 # Panneaux CyDocLab pour CyUI
 
+[Guide d’intégration du manuel](../Documentation/Documentation.html#/fr/integration/ui) · [Principes d’interprétation](../Documentation/Documentation.html#/fr/overview/interpretation)
+
 `CyDocLab::ui` est une bibliothèque statique C++20. Elle dessine dans une fenêtre Dear ImGui de l’application hôte. Les fonctions d’affichage reçoivent des rapports en lecture seule. L’hôte gère le chargement des documents, les tâches d’analyse, la configuration de confiance, les erreurs et l’accès au réseau.
 
 ## CMake
