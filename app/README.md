@@ -89,7 +89,7 @@ python app/package_linux.py --bundle build/standalone \
 
 Les deux scripts utilisent le même manifeste Windows/Linux en mode GitHub et conservent l’identifiant. Les raccourcis et prérequis sont choisis selon la plateforme. Ils produisent le setup, le payload, les archives portables et les métadonnées en mode GitHub.
 
-Le format Linux .deb est activé avec le .run, sans dépôt APT éditeur. Ses données restent dans le dossier XDG utilisateur. Pour une ancienne installation Ed25519, suivre la migration par installation neuve du [manuel](../Documentation/Documentation.html#/fr/desktop/trust-migration) ; ne pas réutiliser le reçu ou le cache de l’ancien moteur. Le dépôt de release est privé : les mises à jour en ligne exigent des assets accessibles sans authentification.
+Le format Linux .deb est activé avec le .run, sans dépôt APT éditeur. Ses données restent dans le dossier XDG utilisateur. Pour une ancienne installation Ed25519, suivre la migration par installation neuve du [manuel](../Documentation/Documentation.html#/fr/desktop/trust-migration) ; ne pas réutiliser le reçu ou le cache de l’ancien moteur. Les mises à jour en ligne exigent des assets accessibles sans authentification ; un dépôt privé nécessite une distribution hors ligne.
 
 Pour les releases suivantes en mode GitHub, fournir --previous avec une release GitHub du même identifiant. Ne pas utiliser une ancienne release Ed25519 comme chaîne de transition vers le mode GitHub ; la migration par installation neuve reste nécessaire.
 

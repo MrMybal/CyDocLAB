@@ -5,7 +5,7 @@ description: Open a file, review findings, configure OCR and save a report.
 section: Start
 parent: overview
 order: 1
-revision: 4
+revision: 5
 previous: overview
 next: quickstart#first-review
 kind: guide
@@ -75,7 +75,7 @@ Version 0.1.2 is available as a Windows x64 offline setup, Linux x64 .run or .de
 
 **Settings → Check for updates** opens the CyInstaller engine belonging to this installation or portable folder. It prepares the files, asks the application to close normally, then applies and relaunches it. Notes are saved during a normal close. Keep the whole portable folder together, including data/ and _cyinstall/; move it only while the application and updater are closed.
 
-This release uses explicit GitHub mode: the configured repository, HTTPS and SHA-256 digests protect delivery. It has no Ed25519 release signature. The distribution repository is currently private; online checks and downloads need assets accessible without authentication. Use the downloaded offline installer or portable archive while that restriction applies.
+This release uses explicit GitHub mode: the configured repository, HTTPS and SHA-256 digests protect delivery. It has no Ed25519 release signature. Online checks and downloads need GitHub release assets accessible without authentication. If access is restricted, use the downloaded offline installer or portable archive.
 
 ### Migrate an Ed25519 copy {#trust-migration}
 

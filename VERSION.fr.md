@@ -20,4 +20,4 @@ Les modèles de langue OCR et le service CyModelHub optionnel s’installent sé
 
 ## Distribution
 
-Le setup Windows, les .run/.deb Linux et les portables complets utilisent le moteur CyInstaller actualisé. Le mode GitHub emploie HTTPS et SHA-256 sans clé de signature de release. Le dépôt privé empêche les mises à jour en ligne sans authentification. Les installations Ed25519 nécessitent la migration par installation neuve décrite dans le manuel.
+Le setup Windows, les .run/.deb Linux et les portables complets utilisent le moteur CyInstaller actualisé. Le mode GitHub emploie HTTPS et SHA-256 sans clé de signature de release. Les mises à jour en ligne nécessitent des assets accessibles sans authentification ; les installateurs hors ligne et les portables restent disponibles. Les installations Ed25519 nécessitent la migration par installation neuve décrite dans le manuel.

@@ -5,7 +5,7 @@ description: Ouvrir un fichier, examiner les constats, configurer l’OCR et enr
 section: Découvrir
 parent: overview
 order: 1
-sourceRevision: 4
+sourceRevision: 5
 previous: overview
 next: quickstart#first-review
 kind: guide
@@ -75,7 +75,7 @@ La version 0.1.2 propose un setup hors ligne Windows x64, des installateurs Linu
 
 **Paramètres → Rechercher des mises à jour** ouvre le moteur CyInstaller de cette installation ou de ce dossier portable. Il prépare les fichiers, demande la fermeture normale de l'application, puis applique la mise à jour et la relance. Les notes sont enregistrées à la fermeture normale. Conservez tout le dossier portable, dont data/ et _cyinstall/, et déplacez-le uniquement quand l'application et l'updater sont fermés.
 
-Cette release choisit explicitement le mode GitHub : dépôt configuré, HTTPS et empreintes SHA-256. Elle ne possède pas de signature de release Ed25519. Le dépôt de distribution est actuellement privé ; les recherches et téléchargements en ligne nécessitent des assets accessibles sans authentification. Utilisez l'installateur hors ligne ou l'archive portable téléchargés tant que cette restriction s'applique.
+Cette release choisit explicitement le mode GitHub : dépôt configuré, HTTPS et empreintes SHA-256. Elle ne possède pas de signature de release Ed25519. Les recherches et téléchargements en ligne nécessitent des assets GitHub accessibles sans authentification. Si cet accès est restreint, utilisez l'installateur hors ligne ou l'archive portable téléchargés.
 
 ### Migrer une copie Ed25519 {#trust-migration}
 
