@@ -34,7 +34,8 @@
     "default_scope": "user",
     "default_dir": {
       "user": "{programs}/CyDocLab"
-    }
+    },
+    "allow_custom_dir": true
   },
   "paths": {
     "config": "{localappdata}/CyberAlien/CyDocLab/data/settings",

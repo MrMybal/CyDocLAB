@@ -48,7 +48,7 @@ L’application de bureau utilise aussi le dépôt CyUI, SDL3 3.2+ et un environ
 
 La distribution utilise le mode GitHub (HTTPS et SHA-256), sans signature de release Ed25519. Les mises à jour en ligne nécessitent des assets GitHub accessibles sans authentification ; utilisez les installateurs hors ligne ou les portables si cet accès est restreint. Les anciennes installations Ed25519 demandent la [migration par réinstallation documentée](Documentation/Documentation.html#/fr/desktop/trust-migration).
 
-Utilisez le setup pour une installation utilisateur, ou extrayez l’archive portable dans un dossier accessible en écriture :
+Le setup Windows et le `.run` Linux proposent le dossier `CyDocLab` et permettent de choisir une autre destination accessible en écriture. Les installations existantes gardent leur emplacement ; le `.deb` suit son organisation système. Utilisez le setup pour une installation utilisateur, ou extrayez l’archive portable dans un dossier accessible en écriture :
 
 | Plateforme | Installateur | Copie portable |
 | --- | --- | --- |

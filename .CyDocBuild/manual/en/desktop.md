@@ -5,7 +5,7 @@ description: Open a file, review findings, configure OCR and save a report.
 section: Start
 parent: overview
 order: 1
-revision: 5
+revision: 6
 previous: overview
 next: quickstart#first-review
 kind: guide
@@ -72,6 +72,8 @@ The exported report contains the current results and available page illustration
 ## Install and update {#updates}
 
 Version 0.1.2 is available as a Windows x64 offline setup, Linux x64 .run or .deb, and complete portable ZIPs for both systems. Linux targets Ubuntu 24.04 (glibc 2.39+). A .deb installs the program system-wide; its settings and reports stay in each user's normal XDG data directory. It does not add a publisher APT repository.
+
+The Windows setup and Linux .run propose CyDocLab as the final folder name, under the existing per-user parent. You can select another destination when you have write permission; Program Files is not required. The .deb uses its system package location. Changing a default does not move an installed copy. To change an installed location, close the app, back up its data outside the program folders, uninstall while retaining the data, then reinstall into an empty destination. Do not rename an installed folder or edit its registration; portable copies keep their separate supported move behavior.
 
 **Settings → Check for updates** opens the CyInstaller engine belonging to this installation or portable folder. It prepares the files, asks the application to close normally, then applies and relaunches it. Notes are saved during a normal close. Keep the whole portable folder together, including data/ and _cyinstall/; move it only while the application and updater are closed.
 

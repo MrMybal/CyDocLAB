@@ -5,7 +5,7 @@ description: Ouvrir un fichier, examiner les constats, configurer l’OCR et enr
 section: Découvrir
 parent: overview
 order: 1
-sourceRevision: 5
+sourceRevision: 6
 previous: overview
 next: quickstart#first-review
 kind: guide
@@ -72,6 +72,8 @@ Le rapport exporté contient les résultats courants et les illustrations de pag
 ## Installer et mettre à jour {#updates}
 
 La version 0.1.2 propose un setup hors ligne Windows x64, des installateurs Linux x64 .run et .deb, et une archive portable complète pour chaque système. Linux cible Ubuntu 24.04 (glibc 2.39+). Le .deb installe le programme pour la machine ; ses réglages et rapports restent dans le dossier XDG de chaque utilisateur. Il n'ajoute aucun dépôt APT éditeur.
+
+Le setup Windows et le .run Linux proposent CyDocLab comme nom final du dossier, sous le parent utilisateur déjà prévu. Vous pouvez choisir une autre destination si vous avez les droits d'écriture ; Program Files n'est pas imposé. Le .deb utilise son emplacement système de paquet. Changer un défaut ne déplace pas une copie installée. Pour changer son emplacement, fermez l'application, sauvegardez ses données hors des dossiers du programme, désinstallez en conservant les données, puis réinstallez dans une destination vide. Ne renommez pas un dossier installé et ne modifiez pas son enregistrement ; les portables gardent leur mécanisme distinct de déplacement pris en charge.
 
 **Paramètres → Rechercher des mises à jour** ouvre le moteur CyInstaller de cette installation ou de ce dossier portable. Il prépare les fichiers, demande la fermeture normale de l'application, puis applique la mise à jour et la relance. Les notes sont enregistrées à la fermeture normale. Conservez tout le dossier portable, dont data/ et _cyinstall/, et déplacez-le uniquement quand l'application et l'updater sont fermés.
 

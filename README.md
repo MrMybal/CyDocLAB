@@ -48,7 +48,7 @@ The desktop additionally requires the CyUI checkout, SDL3 3.2+ and a private Pyt
 
 Release delivery uses GitHub mode (HTTPS and SHA-256), without an Ed25519 release signature. Online updates require GitHub release assets accessible without authentication; use offline installers or portables when access is restricted. Earlier Ed25519 installations need the [documented fresh-install migration](Documentation/Documentation.html#/en/desktop/trust-migration).
 
-Use the setup for a per-user installation, or extract the portable archive into a writable directory:
+The Windows setup and Linux `.run` propose the `CyDocLab` folder and allow another writable destination. Existing installations keep their location; the `.deb` follows its system package layout. Use the setup for a per-user installation, or extract the portable archive into a writable directory:
 
 | Platform | Installer | Portable copy |
 | --- | --- | --- |

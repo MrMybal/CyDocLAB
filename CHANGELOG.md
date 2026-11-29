@@ -10,6 +10,7 @@
 
 ### Changed
 
+- Explicitly allow custom setup destinations while retaining the CyDocLab folder name and existing locations.
 - Wait for analysis worker finalization before CLI report export.
 - Refresh the Windows and Linux CyInstaller engines with prepared-update and recovery fixes.
 - Use explicit GitHub trust mode with HTTPS and SHA-256; no release signing key is required.

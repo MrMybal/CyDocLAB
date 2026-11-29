@@ -94,7 +94,7 @@ def main():
     if sys.platform != "win32":
         parser.error("Run this release command on Windows")
     if not (args.bundle / "app" / "installer.py").is_file():
-        parser.error("--bundle must point to the newly built standalone output")
+        parser.error("--bundle must point to the validated standalone output")
     if any(not (args.crt_dir / name).is_file() for name in ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")):
         parser.error("--crt-dir must contain the redistributable x64 VC runtime")
     if not args.engine.with_name("cyinstall-ui.exe").is_file():

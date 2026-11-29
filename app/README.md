@@ -94,3 +94,11 @@ Le format Linux .deb est activé avec le .run, sans dépôt APT éditeur. Ses do
 Pour les releases suivantes en mode GitHub, fournir --previous avec une release GitHub du même identifiant. Ne pas utiliser une ancienne release Ed25519 comme chaîne de transition vers le mode GitHub ; la migration par installation neuve reste nécessaire.
 
 Le script Linux prépare les fichiers intermédiaires dans un dossier temporaire Linux natif avant de copier les assets dans --output. Garder TMPDIR sur le système de fichiers Linux pour que dpkg-deb puisse fixer les permissions du dossier DEBIAN, même si le checkout ou --output se trouve sous /mnt/c ou /mnt/d.
+
+### Régénérer uniquement le paquetage
+
+Le manifeste conserve `app.name: CyDocLab`, `{programs}/CyDocLab` comme dossier utilisateur par défaut et `install.allow_custom_dir: true`. Les setups Windows et Linux `.run` acceptent une destination choisie ; le `.deb` conserve son organisation système. Ne changez pas le parent ni les données utilisateur pour contourner un dossier occupé.
+
+Pour une correction du seul paquetage, repartez du payload complet `CyDocLab-VERSION-PLATEFORME.zip` déjà validé, avec ses binaires et son runtime. Vérifiez son SHA-256, extrayez-le dans un dossier temporaire, actualisez les ressources/documentations nécessaires, puis appelez `cyinstall release` avec ce dossier comme `--app-dir`, le manifeste et le moteur de la plateforme. Le dossier ne doit pas contenir `_cyinstall/` ; une archive portable complète ne convient pas comme payload d'entrée. Réutilisez la version applicative et le mode de confiance existants. Sous Linux, utilisez un dossier de travail natif WSL pour générer le `.deb`.
+
+Les scripts de paquetage utilisent le manifeste partagé ; ils n'ajoutent aucun suffixe au produit ni à sa destination. Changer le défaut ne déplace aucune installation existante. Un changement d'emplacement installé passe par une sauvegarde, une désinstallation conservant les données, puis une installation dans une destination vide ; ne modifiez pas manuellement le reçu ou le registre.
