@@ -3,7 +3,7 @@
   "protocolVersion": "1.0",
   "id": "cy.tool.doclab",
   "name": "CyDocLab",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Static document forensics with the CyDocLab C++20 engine.",
   "vendor": "Cyberalien",
   "author": "Cyberalien",

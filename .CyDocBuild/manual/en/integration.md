@@ -4,7 +4,7 @@ title: C++ integration
 description: Consume typed reports or display them in an existing CyUI application.
 section: Integrate
 order: 6
-revision: 2
+revision: 4
 previous: overview#entry-points
 next:
 kind: guide
@@ -39,6 +39,16 @@ target_link_libraries(my_app PRIVATE
 ```
 
 The component must have been enabled in the installed build. A missing component is a configuration problem, not an empty analysis result.
+
+## Connect an agent with MCP {#mcp}
+
+The optional C++ integration uses CyMCPSDK 0.8.0. Enable `CYDOCLAB_BUILD_MCP_SERVER` with CMake 3.24+ to build the native Windows/Linux stdio server. Start it with `--input invoice.pdf`; repeat `--input` for additional authorized files. Configure that executable and its arguments as a stdio MCP server in your agent. Its six core functions cover imported document identities, PDF structure/object inspection and image/PDF metadata. The existing CyToolsCore CLI retains the optional analysis modes described elsewhere in this manual.
+
+Ask the agent to list API categories, search within a category, load the selected schema and then call it. Large reports can be filtered with native grep and context lines. Continue through the retained result's cursor to avoid running the same command again. The host still controls access, resource limits and document ownership.
+
+`--documentation-root` points to the installed `Documentation` directory. It makes the AI guide and complete CyDoc manual discoverable and explicitly exposes the guide and bilingual manual manifest for reading on demand. An index link alone does not download the linked document.
+
+Distributed binaries enable Code Mode and the bundled documentation index by default. Compile with `CYMCP_BUILD_CODE_MODE=ON` for the same behavior in a source build. The interpreter runs inside the application; scripts can call the registered API and return selected fields. Use `--no-code-mode` for ordinary calls and `--no-documentation` to disable the index. Document bodies are still read only on demand. CLI connections without dynamic-tool support use native MCP. No JavaScript runtime needs installing separately.
 
 ## Draw a report with CyUI {#ui}
 

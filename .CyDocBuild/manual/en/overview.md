@@ -4,7 +4,7 @@ title: CyDocLab manual
 description: Choose a workflow for reviewing PDF, Office and scanned documents.
 section: Start
 order: 0
-revision: 4
+revision: 5
 previous:
 next: desktop#run
 kind: guide
@@ -12,7 +12,7 @@ kind: guide
 
 CyDocLab helps you review a document's structure, text, scanned pages and digital signatures. It produces findings with locations and diagnostics so you can compare them with the original file.
 
-The application is in development at version 0.1.2. The offline manual uses the CyDoc 0.2.0 reader; these are separate versions.
+The application is in development at version 0.1.3. The offline manual uses the CyDoc 0.2.0 reader; these are separate versions.
 
 ## Pick an entry point {#entry-points}
 

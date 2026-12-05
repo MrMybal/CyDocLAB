@@ -65,7 +65,10 @@ def package(args, work):
                 target = lib_dir / library.name
                 shutil.copy2(library, target)
                 subprocess.run(["patchelf", "--set-rpath", "$ORIGIN", target], check=True)
-    subprocess.run(["patchelf", "--set-rpath", "$ORIGIN/lib", payload / "app/libcydoclab_desktop.so"], check=True)
+    for name in ("libcydoclab_desktop.so", "cydoclab_mcp_server", "libCyInsightLib.so"):
+        binary = payload / "app" / name
+        if binary.is_file():
+            subprocess.run(["patchelf", "--set-rpath", "$ORIGIN:$ORIGIN/lib", binary], check=True)
 
     descriptor = payload / "app/CyTool.json"
     tool = json.loads(descriptor.read_text(encoding="utf-8"))

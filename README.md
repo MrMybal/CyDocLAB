@@ -11,16 +11,18 @@
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Application license</sub><br><a href="LICENSE"><strong>Apache-2.0</strong></a></p>
-      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.1.2</strong></a><br><strong>IN DEVELOPMENT</strong></p>
+      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.1.3</strong></a><br><strong>IN DEVELOPMENT</strong></p>
     </td>
   </tr>
 </table>
 
 <h1 align="center">CyDocLab</h1>
 
+Optional [CyMCPSDK 0.8.0 integration](docs/MCP.md): on-demand discovery, API categories, native paginated result grep, documentation resources and embedded Code Mode. Enable `CYDOCLAB_WITH_MCP` or `CYDOCLAB_BUILD_MCP_SERVER`; existing CyToolsCore interfaces remain available.
+
 CyDocLab is a C++20 toolkit for technical document review. It produces typed reports on PDF structure, Office content, scanned pages and digital signatures.
 
-> **In development · 0.1.2**
+> **In development · 0.1.3**
 >
 > See the [installation options](#installation) and [version notes and limitations](VERSION.md) for platform support and feature coverage.
 
@@ -52,8 +54,8 @@ The Windows setup and Linux `.run` propose the `CyDocLab` folder and allow anoth
 
 | Platform | Installer | Portable copy |
 | --- | --- | --- |
-| Windows x64 | [CyDocLab-0.1.2-win-x64-setup.exe](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-win-x64-setup.exe) | [CyDocLab-0.1.2-win-x64-portable.zip](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-win-x64-portable.zip) |
-| Linux x64 | [CyDocLab-0.1.2-linux-x64-setup.run](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-linux-x64-setup.run) / [.deb](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-linux-x64.deb) | [CyDocLab-0.1.2-linux-x64-portable.zip](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.2/CyDocLab-0.1.2-linux-x64-portable.zip) |
+| Windows x64 | [CyDocLab-0.1.3-win-x64-setup.exe](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.3/CyDocLab-0.1.3-win-x64-setup.exe) | [CyDocLab-0.1.3-win-x64-portable.zip](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.3/CyDocLab-0.1.3-win-x64-portable.zip) |
+| Linux x64 | [CyDocLab-0.1.3-linux-x64-setup.run](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.3/CyDocLab-0.1.3-linux-x64-setup.run) / [.deb](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.3/CyDocLab-0.1.3-linux-x64.deb) | [CyDocLab-0.1.3-linux-x64-portable.zip](https://github.com/MrMybal/CyDocLAB/releases/download/v0.1.3/CyDocLab-0.1.3-linux-x64-portable.zip) |
 
 On Linux, make the setup executable before running it. Start a portable copy with `CyDocLab.exe` on Windows or `./CyDocLab.sh` on Linux. Python is bundled. Keep `_cyinstall/`, `CyInstallerUpdate` and the complete application directory together; the portable copy stores its data under `data/` and preserves it during updates. OCR language models and the optional CyModelHub service remain separate.
 
@@ -78,7 +80,7 @@ For desktop builds, configure with `CYDOCLAB_BUILD_APP=ON` and `CYDOCLAB_CYUI_SO
 
 ### Read the manual
 
-Open [Documentation/Documentation.html](Documentation/Documentation.html#/en/overview) locally with the entire `Documentation/` directory. The reader uses CyDoc 0.2.0; CyDocLab remains at 0.1.2. No server or Node.js is needed to read it.
+Open [Documentation/Documentation.html](Documentation/Documentation.html#/en/overview) locally with the entire `Documentation/` directory. The reader uses CyDoc 0.2.0; CyDocLab remains at 0.1.3. No server or Node.js is needed to read it.
 
 | Your task | Guide |
 | --- | --- |

@@ -5,7 +5,7 @@ description: Ouvrir un fichier, examiner les constats, configurer l’OCR et enr
 section: Découvrir
 parent: overview
 order: 1
-sourceRevision: 6
+sourceRevision: 7
 previous: overview
 next: quickstart#first-review
 kind: guide
@@ -71,7 +71,7 @@ Le rapport exporté contient les résultats courants et les illustrations de pag
 
 ## Installer et mettre à jour {#updates}
 
-La version 0.1.2 propose un setup hors ligne Windows x64, des installateurs Linux x64 .run et .deb, et une archive portable complète pour chaque système. Linux cible Ubuntu 24.04 (glibc 2.39+). Le .deb installe le programme pour la machine ; ses réglages et rapports restent dans le dossier XDG de chaque utilisateur. Il n'ajoute aucun dépôt APT éditeur.
+La version 0.1.3 propose un setup hors ligne Windows x64, des installateurs Linux x64 .run et .deb, et une archive portable complète pour chaque système. Linux cible Ubuntu 24.04 (glibc 2.39+). Le .deb installe le programme pour la machine ; ses réglages et rapports restent dans le dossier XDG de chaque utilisateur. Il n'ajoute aucun dépôt APT éditeur.
 
 Le setup Windows et le .run Linux proposent CyDocLab comme nom final du dossier, sous le parent utilisateur déjà prévu. Vous pouvez choisir une autre destination si vous avez les droits d'écriture ; Program Files n'est pas imposé. Le .deb utilise son emplacement système de paquet. Changer un défaut ne déplace pas une copie installée. Pour changer son emplacement, fermez l'application, sauvegardez ses données hors des dossiers du programme, désinstallez en conservant les données, puis réinstallez dans une destination vide. Ne renommez pas un dossier installé et ne modifiez pas son enregistrement ; les portables gardent leur mécanisme distinct de déplacement pris en charge.
 
@@ -83,4 +83,4 @@ Cette release choisit explicitement le mode GitHub : dépôt configuré, HTTPS e
 
 La release publiée 0.1.0 et les copies préparées 0.1.1 utilisent Ed25519. Leur politique de confiance refuse le passage au mode GitHub par une mise à jour ordinaire. Ne supprimez pas leurs fichiers de confiance et ne forcez pas ce changement.
 
-Fermez l'ancienne application et son updater, puis sauvegardez le véritable dossier de données hors des deux dossiers du programme. Pour une installation, désinstallez l'ancien programme en conservant ses données, puis installez 0.1.2 dans un dossier applicatif vide. Les chemins de données utilisateur sont inchangés. Pour une copie portable, extrayez 0.1.2 dans un nouveau dossier et copiez-y le data/ sauvegardé après comparaison des fichiers existants. Ne recopiez jamais l'ancien _cyinstall/ ni ses exécutables en cache. Gardez la sauvegarde jusqu'à retrouver les réglages, notes et rapports dans la nouvelle application.
+Fermez l'ancienne application et son updater, puis sauvegardez le véritable dossier de données hors des deux dossiers du programme. Pour une installation, désinstallez l'ancien programme en conservant ses données, puis installez 0.1.3 dans un dossier applicatif vide. Les chemins de données utilisateur sont inchangés. Pour une copie portable, extrayez 0.1.3 dans un nouveau dossier et copiez-y le data/ sauvegardé après comparaison des fichiers existants. Ne recopiez jamais l'ancien _cyinstall/ ni ses exécutables en cache. Gardez la sauvegarde jusqu'à retrouver les réglages, notes et rapports dans la nouvelle application.

@@ -20,6 +20,26 @@ add_library(cydoclab_desktop SHARED native/analysis.cpp native/compare.cpp nativ
 # stb_image_write encodes the page images of the exported report.
 target_include_directories(cydoclab_desktop PRIVATE "${backends}" "${CYDOCLAB_CYUI_SOURCE_DIR}/third_party/stb")
 target_link_libraries(cydoclab_desktop PRIVATE CyDocLab::ui SDL3::SDL3)
+if(TARGET cydoclab_mcp_server)
+    add_dependencies(cydoclab_desktop cydoclab_mcp_server)
+    add_custom_command(TARGET cydoclab_desktop POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            $<TARGET_FILE:cydoclab_mcp_server> "$<TARGET_FILE_DIR:cydoclab_desktop>" VERBATIM)
+    if(WIN32)
+        add_custom_command(TARGET cydoclab_desktop POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                $<TARGET_RUNTIME_DLLS:cydoclab_mcp_server> "$<TARGET_FILE_DIR:cydoclab_desktop>"
+            COMMAND_EXPAND_LISTS VERBATIM)
+    elseif(TARGET CyInsightLib::CyInsightLib)
+        get_target_property(insight_type CyInsightLib::CyInsightLib TYPE)
+        if(insight_type STREQUAL "SHARED_LIBRARY")
+            add_custom_command(TARGET cydoclab_desktop POST_BUILD
+                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                    $<TARGET_FILE:CyInsightLib::CyInsightLib> "$<TARGET_FILE_DIR:cydoclab_desktop>"
+                VERBATIM)
+        endif()
+    endif()
+endif()
 if(TARGET CyDocLab::ocr)
     set(CYDOCLAB_CYMODELHUB_SOURCE_DIR "" CACHE PATH "Path to the CyModelHub source directory")
     if(NOT TARGET CyModelHub::Client)

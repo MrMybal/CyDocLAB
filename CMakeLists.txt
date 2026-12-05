@@ -1,7 +1,12 @@
 cmake_minimum_required(VERSION 3.21)
-project(CyDocLab VERSION 0.1.2 LANGUAGES CXX)
+project(CyDocLab VERSION 0.1.3 LANGUAGES CXX)
 
 option(CYDOCLAB_BUILD_APP "Build the standalone CyDocLab desktop application" OFF)
+option(CYDOCLAB_WITH_MCP "Build the optional CyMCPSDK integration" OFF)
+option(CYDOCLAB_BUILD_MCP_SERVER "Build the native stdio MCP server (Windows/Linux)" OFF)
+if(CYDOCLAB_BUILD_MCP_SERVER)
+    set(CYDOCLAB_WITH_MCP ON)
+endif()
 if(CYDOCLAB_BUILD_APP)
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 endif()
@@ -40,6 +45,7 @@ endif()
 
 install(TARGETS cydoclab EXPORT CyDocLabTargets)
 install(DIRECTORY include/cydoclab DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+    PATTERN "mcp.hpp" EXCLUDE
     PATTERN "pdf_view.hpp" EXCLUDE PATTERN "ocr.hpp" EXCLUDE PATTERN "visual.hpp" EXCLUDE
     PATTERN "office.hpp" EXCLUDE PATTERN "pdf_signatures.hpp" EXCLUDE PATTERN "eidas.hpp" EXCLUDE
     PATTERN "eidas_sync.hpp" EXCLUDE PATTERN "eidas_archive.hpp" EXCLUDE)
@@ -232,6 +238,10 @@ if(CYDOCLAB_WITH_SIGNATURES)
         DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/cydoclab")
 endif()
 
+if(CYDOCLAB_WITH_MCP)
+    include(cmake/Mcp.cmake)
+endif()
+
 set(package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/CyDocLab")
 install(EXPORT CyDocLabTargets NAMESPACE CyDocLab:: DESTINATION "${package_dir}")
 configure_package_config_file(cmake/CyDocLabConfig.cmake.in
@@ -269,6 +279,50 @@ if(CYDOCLAB_BUILD_TESTS)
             VERBATIM)
     endif()
     add_test(NAME cydoclab.core COMMAND cydoclab_tests)
+    if(CYDOCLAB_WITH_MCP)
+        add_executable(cydoclab_mcp_tests tests/mcp.cpp)
+        target_link_libraries(cydoclab_mcp_tests PRIVATE CyDocLab::mcp CyMCP::Insight)
+        if(CYMCP_ENABLE_INSIGHT OR CyMCPSDK_INSIGHT_ENABLED)
+            target_link_libraries(cydoclab_mcp_tests PRIVATE CyInsightLib::Trace)
+        endif()
+        if(WIN32)
+            add_custom_command(TARGET cydoclab_mcp_tests POST_BUILD
+                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                    $<TARGET_RUNTIME_DLLS:cydoclab_mcp_tests> "$<TARGET_FILE_DIR:cydoclab_mcp_tests>"
+                COMMAND_EXPAND_LISTS VERBATIM)
+        endif()
+        foreach(suite discovery grep documentation access calls parallel insight)
+            add_test(NAME cydoclab.mcp.${suite} COMMAND cydoclab_mcp_tests ${suite})
+            set_tests_properties(cydoclab.mcp.${suite} PROPERTIES TIMEOUT 45)
+        endforeach()
+        if(CYDOCLAB_BUILD_MCP_SERVER)
+            find_package(Python3 COMPONENTS Interpreter QUIET)
+            if(Python3_Interpreter_FOUND)
+                add_test(NAME cydoclab.mcp.stdio COMMAND "${Python3_EXECUTABLE}"
+                    "${PROJECT_SOURCE_DIR}/tests/test_mcp_stdio.py" --server $<TARGET_FILE:cydoclab_mcp_server>)
+                set_tests_properties(cydoclab.mcp.stdio PROPERTIES TIMEOUT 60)
+                if(EXISTS "${PROJECT_SOURCE_DIR}/Documentation/Documentation.html")
+                    set(default_mode_args)
+                    if(CYMCP_BUILD_CODE_MODE)
+                        list(APPEND default_mode_args --code-mode)
+                    endif()
+                    add_test(NAME cydoclab.mcp.defaults COMMAND "${Python3_EXECUTABLE}"
+                        "${PROJECT_SOURCE_DIR}/tests/test_mcp_stdio.py" --server $<TARGET_FILE:cydoclab_mcp_server>
+                        --defaults ${default_mode_args})
+                    set_tests_properties(cydoclab.mcp.defaults PROPERTIES TIMEOUT 60)
+                    add_test(NAME cydoclab.mcp.manual COMMAND "${Python3_EXECUTABLE}"
+                        "${PROJECT_SOURCE_DIR}/tests/test_mcp_stdio.py" --server $<TARGET_FILE:cydoclab_mcp_server>
+                        --documentation-root "${PROJECT_SOURCE_DIR}/Documentation")
+                    set_tests_properties(cydoclab.mcp.manual PROPERTIES TIMEOUT 60)
+                endif()
+                if(CYMCP_BUILD_CODE_MODE)
+                    add_test(NAME cydoclab.mcp.stdio_code COMMAND "${Python3_EXECUTABLE}"
+                        "${PROJECT_SOURCE_DIR}/tests/test_mcp_stdio.py" --server $<TARGET_FILE:cydoclab_mcp_server> --code-mode)
+                    set_tests_properties(cydoclab.mcp.stdio_code PROPERTIES TIMEOUT 60)
+                endif()
+            endif()
+        endif()
+    endif()
     if(CYDOCLAB_WITH_SIGNATURES)
         add_executable(cydoclab_signatures_tests tests/signatures.cpp)
         target_link_libraries(cydoclab_signatures_tests PRIVATE CyDocLab::signatures OpenSSL::Crypto)

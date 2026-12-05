@@ -1,10 +1,19 @@
-# CyDocLab 0.1.2
+# CyDocLab 0.1.3
 
 [English](VERSION.md) · [README français](README.fr.md)
 
-Le projet reste en développement. Cette version actualise le bureau, les paquets de distribution et le manuel bilingue.
+Le projet reste en développement. Cette mise à jour ajoute le serveur natif CyMCPSDK 0.8.0 aux distributions Windows et Linux.
 
 ## Changements
+
+- Code Mode et l’index documentaire embarqué sont activés par défaut dans le serveur natif. Les documents sont lus uniquement à la demande.
+- Découvrez les catégories d’API, chargez les schémas individuellement et filtrez les résultats conservés avec le grep natif paginé et son contexte.
+- Chaînez les API enregistrées dans l’interpréteur JavaScript embarqué, en conservant politiques, annulations et propriétaires des ressources privées.
+- Utilisez `--no-code-mode` et `--no-documentation` pour les modes de repli explicites. Voir la [configuration et les exemples](docs/MCP.md#français).
+- Les traces CyInsightLib 0.1.1 partagées appartiennent à l’application, portent des noms statiques et excluent paramètres, scripts, liens et résultats.
+- Cette mise à jour est compilée, testée, scannée et publiée localement sans GitHub Actions.
+
+## Capacités conservées
 
 - Lanceur de bureau Linux x64, runtime natif et paquetage CyInstaller.
 - Copies portables Windows et Linux avec données locales et moteur de mise à jour embarqué.

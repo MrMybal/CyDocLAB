@@ -4,7 +4,7 @@ title: Manuel CyDocLab
 description: Choisir un parcours pour examiner les PDF, les documents Office et les scans.
 section: Découvrir
 order: 0
-sourceRevision: 4
+sourceRevision: 5
 previous:
 next: desktop#run
 kind: guide
@@ -12,7 +12,7 @@ kind: guide
 
 CyDocLab aide à examiner la structure, le texte, les pages numérisées et les signatures numériques d’un document. Il produit des constats avec des emplacements et des diagnostics pour les comparer au fichier d’origine.
 
-L’application est en développement, en version 0.1.2. Le manuel hors ligne utilise le lecteur CyDoc 0.2.0 ; ces versions sont distinctes.
+L’application est en développement, en version 0.1.3. Le manuel hors ligne utilise le lecteur CyDoc 0.2.0 ; ces versions sont distinctes.
 
 ## Choisir un point d’entrée {#entry-points}
 

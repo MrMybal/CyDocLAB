@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.3] - 2026-12-05
+<!-- cyinstaller: severity=recommended -->
+
+### Added
+
+- Native CyMCPSDK 0.8.0 server with on-demand discovery, category counts and native paginated result grep.
+- Embedded Code Mode enabled in the distributed server, with an explicit option for ordinary calls.
+- Automatically discover the bundled AI guide and bilingual CyDoc manual; read document bodies only on demand.
+- Shared application-owned CyInsightLib tracing with static labels and private payloads excluded.
+
+### Changed
+
+- Preserve existing CyToolsCore jobs, analysis modes, permissions and user data.
+- Build and publish Windows/Linux updates locally; repository workflows are manual-only.
+
 ## [0.1.2] - 2026-11-28
 <!-- cyinstaller: severity=recommended -->
 

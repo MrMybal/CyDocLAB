@@ -1,5 +1,7 @@
 # CyDocLab autonome
 
+Le serveur natif [CyMCPSDK 0.8.0](../docs/MCP.md#français), `app/cydoclab_mcp_server` (avec `.exe` sous Windows), active Code Mode et l’index documentaire embarqué par défaut. Importer explicitement les fichiers avec `--input`. Les documents restent lus uniquement à la demande. `--no-code-mode` et `--no-documentation` fournissent les modes de repli ; `--documentation-root` sélectionne un autre manuel. Depuis les sources, compiler avec `CYDOCLAB_BUILD_MCP_SERVER=ON` et `CYMCP_BUILD_CODE_MODE=ON`. Cette interface complète la CLI CyToolsCore décrite ci-dessous.
+
 Ouvrir `CyDocLab.exe` sous Windows ou `CyDocLab.sh` sous Linux, puis déposer un document dans la fenêtre ou utiliser **Ouvrir…** (`Ctrl+O`). L’application identifie le format, calcule le SHA-256 et lance les analyses adaptées, l’une après l’autre. Les analyses proposées dépendent des modules activés lors de la compilation. La **Vue d’ensemble** regroupe les constats par priorité ; chaque constat ouvre la vue détaillée de son analyse. Chaque résumé JSON est conservé dans le dossier privé de son job CyToolsCore sous `data/jobs`.
 
 ## Installation Windows avec CyInstaller
@@ -55,7 +57,7 @@ Le bureau avec OCR lie le client C++20 de CyModelHub et requiert CMake 3.24 ou p
 
 Le répertoire `standalone/` du résultat de compilation contient le lanceur et `app/`. Les modèles OCR du moteur sont installés séparément. La page **Paramètres** permet de choisir l’anglais ou le français, le thème et la taille du texte, ainsi que les options d’analyse par défaut (dossier Tesseract, langues OCR, ancres PEM, empreinte LOTL).
 
-Le manuel hors ligne accompagne la compilation lorsqu’il est présent sous `Documentation/` dans les sources. L’entrée **Manuel** du bureau ouvre `Documentation/Documentation.html` dans la langue de l’application, avec un chemin local encodé. Conserver tout le dossier `Documentation/`, y compris `DocData/` et le guide IA séparé `DocAI.md`. Le lecteur est CyDoc 0.2.0 ; la version de CyDocLab reste 0.1.2.
+Le manuel hors ligne accompagne la compilation lorsqu’il est présent sous `Documentation/` dans les sources. L’entrée **Manuel** du bureau ouvre `Documentation/Documentation.html` dans la langue de l’application, avec un chemin local encodé. Conserver tout le dossier `Documentation/`, y compris `DocData/` et le guide IA séparé `DocAI.md`. Le lecteur est CyDoc 0.2.0 ; la version de CyDocLab reste 0.1.3.
 
 Depuis le dépôt : [prise en main](../Documentation/Documentation.html#/fr/quickstart/first-review), [options OCR](../Documentation/Documentation.html#/fr/desktop/options), [dépannage](../Documentation/Documentation.html#/fr/troubleshooting). Dans une distribution, ouvrir le fichier HTML local puis suivre ces mêmes rubriques. La génération est décrite dans le [workspace documentaire](../.CyDocBuild/README.fr.md).
 
@@ -71,7 +73,7 @@ python app/package_windows.py --bundle build/standalone-dev/standalone `
   --crt-dir C:/packages/vc143-crt-x64 `
   --core-wheel C:/sources/CyToolsCore/dist/cytools_core-0.14.1-py3-none-win_amd64.whl `
   --wheelhouse C:/packages/wheels `
-  --version 0.1.2 --output build/releases/cyinstaller-0.1.2
+  --version 0.1.3 --output build/releases/cyinstaller-0.1.3
 ```
 
 Fournir aussi `--crt-dir` avec le dossier redistribuable `Microsoft.VC143.CRT` x64 de Visual Studio. Ces DLL accompagnent la copie portable, qui ne dépend pas de l’installation globale du runtime C++.

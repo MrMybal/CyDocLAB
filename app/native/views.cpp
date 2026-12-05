@@ -194,7 +194,7 @@ void Workspace::top_bar() {
 
 void Workspace::sidebar() {
     if (cyui::beginSidebar("##nav", 228)) {
-        cyui::sidebarHeader("CyDocLab", "0.1.2");
+        cyui::sidebarHeader("CyDocLab", "0.1.3");
         const auto& items = current_findings();
         cyui::sidebarGroup(tr("CASE").c_str());
         const auto points = std::ranges::count_if(items, [](const Finding& item) { return item.severity <= Severity::medium; });
@@ -266,7 +266,7 @@ void Workspace::status_bar() {
             if (!modules.empty()) modules += " · ";
             modules += tr(mode_info(analysis).name);
         }
-        const auto right = tr("Modules") + " : " + modules + "   ·   v0.1.2";
+        const auto right = tr("Modules") + " : " + modules + "   ·   v0.1.3";
         ImGui::SameLine();
         const cyui::ScopedFont small(nullptr, 0.86f);
         cyui::alignRight(ImGui::CalcTextSize(right.c_str()).x);
@@ -1046,7 +1046,7 @@ void Workspace::settings_page() {
         cyui::space(10);
     }
     if (cyui::beginCard("##about", tr("About").c_str())) {
-        ImGui::TextUnformatted("CyDocLab 0.1.2");
+        ImGui::TextUnformatted("CyDocLab 0.1.3");
         wrapped_dim(tr("Static document forensics with the CyDocLab C++20 engine."));
         cyui::space(4);
         cyui::sectionTitle(tr("Licenses").c_str());

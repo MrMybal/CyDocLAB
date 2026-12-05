@@ -5,7 +5,7 @@ This file is for assistants working on the application's documentation. The huma
 ```json
 {
   "application": "CyDocLab",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "entry": "Documentation.html",
   "manifest": "DocData/manifest.json",
   "defaultLocale": "en",
@@ -42,3 +42,40 @@ Review documentation against the application's current UI, behavior and public A
 Select only useful optional modules. A gallery also needs each item's reader; only mesh requires Three.js. Keep image enlargement inside the documentation window and preserve keyboard, touch and Escape controls.
 
 Use Documentation.html#/LOCALE/PAGE/ANCHOR for contextual help, with correctly encoded stable IDs. Preserve existing deep links or add validated aliases. Legacy index.html files may remain solely as compatibility redirects. Test the exported manual and the application's help entry on the target platform; report only checks actually performed.
+
+## CyDocLab MCP agent guide
+
+The optional native MCP integration uses CyMCPSDK 0.8.0. Search categories with
+cy_tools_search({view:"categories"}), search within a category, load the selected
+schema with cy_tools_describe and execute through cy_tools_call. All host
+operations remain discoverable; their original policies and schemas apply.
+
+Core snapshot operations: document.list, document.info, pdf.inspect,
+pdf.read_object, metadata.inspect and metadata.parse_time. Obtain opaque document
+IDs from document.list. Only explicitly imported documents owned by the current
+principal are visible. The CyToolsCore analyze CLI retains its other analysis
+modes and job lifecycle. Native parsers finish their current call before release.
+
+Use grep:{text,ignore_case?,limit?,context_lines?} on cy_tools_call to filter
+natively before transmission. Continue with cy_resources_grep using resource.uri,
+all the same options and nextCursor. Never replay a command to read another page.
+Follow resource manifests/chunks. Results are private, bounded and temporary.
+
+The distributed server enables Code Mode and its documentation index by default.
+--no-code-mode and --no-documentation retain explicit fallback modes. If
+cy_tools_execute is exposed, pass
+an async JavaScript function body that calls the API and returns only useful
+fields. The interpreter is inside the application; there is no Node.js, shell,
+filesystem or network API. A script failure never replays or rolls back actions.
+Without Code Mode, use the five discovery/call/resource tools normally.
+
+Optional cy_tools_search({view:"documentation"}) lists AI/app links. An index link
+does not download documents. Only readable:true entries have authorized resource
+callbacks; read them with cy_resources_read. The full CyDoc manual manifest can
+be explicitly exposed as cydoclab://docs/manual-data (or a configured URI), with
+localized HTML for every page. The CyDoc reader link remains available separately.
+
+For developer configuration, read docs/MCP.md in the source checkout. CLI clients
+without dynamic tools use their native MCP connection. Traces use an application-
+owned shared CyInsightLib 0.1.1 session and static labels, excluding arguments,
+scripts, links and result contents.

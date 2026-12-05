@@ -1,0 +1,35 @@
+{
+  "code_mode": true,
+  "page_size": 20,
+  "inline_bytes": 16384,
+  "documentation": [
+    {
+      "id": "ai-guide",
+      "title": "CyDocLab AI guide",
+      "uri": "cydoclab://docs/ai",
+      "kind": "ai",
+      "format": "markdown",
+      "mime_type": "text/markdown",
+      "resource_file": "../Documentation/DocAI.md"
+    },
+    {
+      "id": "manual-content",
+      "title": "Complete CyDocLab manual, English and French",
+      "uri": "cydoclab://docs/manual-content",
+      "kind": "app",
+      "format": "json",
+      "mime_type": "application/json",
+      "description": "Complete CyDoc manifest, including localized page HTML, anchors and metadata.",
+      "resource_file": "../Documentation/DocData/manifest.json"
+    },
+    {
+      "id": "sdk-integration",
+      "title": "CyDocLab C++ MCP integration",
+      "uri": "cydoclab://docs/mcp",
+      "kind": "ai",
+      "format": "markdown",
+      "mime_type": "text/markdown",
+      "resource_file": "../docs/MCP.md"
+    }
+  ]
+}

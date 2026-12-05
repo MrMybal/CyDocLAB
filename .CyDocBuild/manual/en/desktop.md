@@ -5,7 +5,7 @@ description: Open a file, review findings, configure OCR and save a report.
 section: Start
 parent: overview
 order: 1
-revision: 6
+revision: 7
 previous: overview
 next: quickstart#first-review
 kind: guide
@@ -71,7 +71,7 @@ The exported report contains the current results and available page illustration
 
 ## Install and update {#updates}
 
-Version 0.1.2 is available as a Windows x64 offline setup, Linux x64 .run or .deb, and complete portable ZIPs for both systems. Linux targets Ubuntu 24.04 (glibc 2.39+). A .deb installs the program system-wide; its settings and reports stay in each user's normal XDG data directory. It does not add a publisher APT repository.
+Version 0.1.3 is available as a Windows x64 offline setup, Linux x64 .run or .deb, and complete portable ZIPs for both systems. Linux targets Ubuntu 24.04 (glibc 2.39+). A .deb installs the program system-wide; its settings and reports stay in each user's normal XDG data directory. It does not add a publisher APT repository.
 
 The Windows setup and Linux .run propose CyDocLab as the final folder name, under the existing per-user parent. You can select another destination when you have write permission; Program Files is not required. The .deb uses its system package location. Changing a default does not move an installed copy. To change an installed location, close the app, back up its data outside the program folders, uninstall while retaining the data, then reinstall into an empty destination. Do not rename an installed folder or edit its registration; portable copies keep their separate supported move behavior.
 
@@ -83,4 +83,4 @@ This release uses explicit GitHub mode: the configured repository, HTTPS and SHA
 
 The published 0.1.0 release and prepared 0.1.1 copies use Ed25519. Their trusted update policy rejects a switch to GitHub mode through an ordinary update. Do not delete their trust files or force a downgrade.
 
-Close the old application and updater, and back up the real data directory outside both program folders. For an installed copy, uninstall the old program while retaining its data, then install 0.1.2 into an empty program directory. The per-user data paths are unchanged. For a portable copy, extract 0.1.2 into a new folder, then copy the backed-up data/ into that new copy after comparing existing files. Never copy the old _cyinstall/ or cached executables. Keep the old backup until the new application opens the same settings, notes and reports.
+Close the old application and updater, and back up the real data directory outside both program folders. For an installed copy, uninstall the old program while retaining its data, then install 0.1.3 into an empty program directory. The per-user data paths are unchanged. For a portable copy, extract 0.1.3 into a new folder, then copy the backed-up data/ into that new copy after comparing existing files. Never copy the old _cyinstall/ or cached executables. Keep the old backup until the new application opens the same settings, notes and reports.
